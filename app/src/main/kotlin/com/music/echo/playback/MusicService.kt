@@ -75,6 +75,8 @@ import com.music.innertube.pages.PodcastPage
 import dagger.hilt.android.AndroidEntryPoint
 import echo.music.dsp.audio.AutomixDuckAudioProcessor
 import echo.music.dsp.audio.CustomEqualizerAudioProcessor
+import echo.music.dsp.audio.ReverbPreset
+import echo.music.dsp.audio.SpatialReverbAudioProcessor
 import echo.music.dsp.audio.StereoWidenerAudioProcessor
 import echo.music.dsp.controller.DspController
 import echo.music.dsp.data.EQProfileRepository
@@ -92,8 +94,20 @@ import echo.music.iad1tya.constants.AutomixCrossfadeKey
 import echo.music.iad1tya.constants.CrossfadeDurationKey
 import echo.music.iad1tya.constants.CrossfadeEnabledKey
 import echo.music.iad1tya.constants.CrossfadeGaplessKey
+import echo.music.iad1tya.constants.CrossmixLengthKey
+import echo.music.iad1tya.playback.smart.CrossmixLength
+import echo.music.iad1tya.playback.smart.CrossmixPlanner
 import echo.music.iad1tya.constants.DisableLoadMoreWhenRepeatAllKey
 import echo.music.iad1tya.constants.DiscordTokenKey
+import echo.music.iad1tya.constants.DspReverbPresetKey
+import echo.music.iad1tya.constants.DspReverbRoomSizeKey
+import echo.music.iad1tya.constants.DspReverbWetKey
+import echo.music.iad1tya.constants.DspSpatial8dDepthKey
+import echo.music.iad1tya.constants.DspSpatial8dEnabledKey
+import echo.music.iad1tya.constants.DspSpatial8dSpeedKey
+import echo.music.iad1tya.constants.JioSaavnSourceEnabledKey
+import echo.music.iad1tya.constants.MonochromeSourceEnabledKey
+import echo.music.iad1tya.data.sources.extra.ExtraAudioSources
 import echo.music.iad1tya.constants.EnableBitPerfectUsbDacKey
 import echo.music.iad1tya.constants.EnableDiscordRPCKey
 import echo.music.iad1tya.constants.EnableLastFMScrobblingKey
@@ -211,6 +225,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -1000,7 +1015,6 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     registerReceiver(screenStateReceiver, screenStateFilter)
 
     audioManager.registerAudioDeviceCallback(audioDeviceCallback, null)
-    usbDacManager.register()
 
     audioQuality = getEffectiveAudioQuality()
     ipVersion = dataStore.get(IpVersionKey).toEnum(IpVersion.AUTO)
@@ -1026,11 +1040,18 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     }
 
     scope.launch {
-      usbDacManager.activeDacFlow.collect {
-        if (player.playbackState == Player.STATE_READY && player.isPlaying) {
-          player.seekTo(player.currentPosition)
+      usbDacManager.activeDacFlow
+        .map { it as? echo.music.usbaudio.DacDeviceState.Connected }
+        .distinctUntilChanged { old, new -> old === new }
+        .drop(1)
+        .collect {
+          // Seek on both connect and disconnect (even while paused) so RoutingAudioSink
+          // flushes/reselects between UsbDacAudioSink and DefaultAudioSink and resets stream
+          // timing while preserving paused state.
+          if (player.playbackState == Player.STATE_READY) {
+            player.seekTo(player.currentPosition)
+          }
         }
-      }
     }
 
     scope.launch {
@@ -1038,8 +1059,16 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         .map { it[EnableBitPerfectUsbDacKey] ?: false }
         .distinctUntilChanged()
         .collect { enabled ->
+          val wasEnabled = isBitPerfectEnabled
           isBitPerfectEnabled = enabled
-          if (player.playbackState == Player.STATE_READY && player.isPlaying) {
+          if (enabled) {
+            usbDacManager.register()
+          } else {
+            usbDacManager.unregister()
+          }
+          // Refresh the sink even when paused so RoutingAudioSink/UsbDacAudioSink rebases its
+          // stream timing on resume while preserving the paused state.
+          if (wasEnabled != enabled && player.playbackState == Player.STATE_READY) {
             player.seekTo(player.currentPosition)
           }
         }
@@ -1375,9 +1404,12 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
     combine(
         dataStore.data.map { prefs ->
+          val baseDuration = prefs[CrossfadeDurationKey] ?: 5f
+          val lengthName = prefs[CrossmixLengthKey] ?: CrossmixLength.MEDIUM.name
+          val length = runCatching { CrossmixLength.valueOf(lengthName) }.getOrDefault(CrossmixLength.MEDIUM)
           Triple(
             prefs[CrossfadeEnabledKey] ?: false,
-            prefs[CrossfadeDurationKey] ?: 5f,
+            CrossmixPlanner.effectiveDurationMs(baseDuration, length) / 1000f,
             prefs[CrossfadeGaplessKey] ?: true,
           )
         },
@@ -1935,19 +1967,31 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     val silenceProcessor = SilenceDetectorAudioProcessor { handleLongSilenceDetected() }
 
     val stereoWidener = StereoWidenerAudioProcessor()
+    val spatialReverb = SpatialReverbAudioProcessor()
 
     runBlocking {
       val skipSilence = dataStore.get(SkipSilenceKey, false)
       val instantSkip = dataStore.get(SkipSilenceInstantKey, false)
       silenceProcessor.instantModeEnabled = skipSilence && instantSkip
       stereoWidener.width = if (dataStore.get(SpatialAudioKey, false)) SPATIAL_AUDIO_WIDTH else 1f
+      val preset =
+        runCatching { ReverbPreset.valueOf(dataStore.get(DspReverbPresetKey, ReverbPreset.OFF.name)) }
+          .getOrDefault(ReverbPreset.OFF)
+      val roomSize = dataStore.get(DspReverbRoomSizeKey, preset.defaultRoomSize)
+      val wet = dataStore.get(DspReverbWetKey, preset.defaultWet)
+      val spatial8d = dataStore.get(DspSpatial8dEnabledKey, false)
+      val speed8d = dataStore.get(DspSpatial8dSpeedKey, 0.14f)
+      val depth8d = dataStore.get(DspSpatial8dDepthKey, 0.75f)
+      dspController.setReverb(preset, roomSize, wet)
+      dspController.setSpatial8d(spatial8d, speed8d, depth8d)
     }
+    dspController.addSpatialReverb(spatialReverb)
 
     val player =
       ExoPlayer.Builder(this)
         .setMediaSourceFactory(createMediaSourceFactory())
         .setRenderersFactory(
-          createRenderersFactory(eqProcessor, silenceProcessor, duckProcessor, stereoWidener),
+          createRenderersFactory(eqProcessor, silenceProcessor, duckProcessor, stereoWidener, spatialReverb),
         )
         .setLoadControl(
           DefaultLoadControl.Builder()
@@ -4832,7 +4876,13 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           (preferExtensionAudio || lockedQuality.permitsAddons()) &&
           addonAllowedFor(mediaId) &&
           losslessFitsNetwork(lockedQuality)
-      val hasEnabledAddons = runBlocking(Dispatchers.IO) { extensionManager.hasEnabledAddons() }
+      val hasExtraSources =
+        runBlocking(Dispatchers.IO) {
+          dataStore.get(MonochromeSourceEnabledKey, false) ||
+            dataStore.get(JioSaavnSourceEnabledKey, false)
+        }
+      val hasEnabledAddons =
+        runBlocking(Dispatchers.IO) { extensionManager.hasEnabledAddons() } || hasExtraSources
       val canBypassForAddon = canUseAddon && hasEnabledAddons
       if (hasEnabledAddons && !canUseAddon) {
         // Logged in release builds too: why a song plays from YouTube is otherwise invisible.
@@ -5019,13 +5069,21 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
             val extStream =
               if (canUseAddon && hasEnabledAddons) {
-                extensionManager.resolveStream(
-                  knownTitle,
-                  knownArtist,
-                  knownDuration,
-                  mediaId,
-                  dataStore.get(PreferredAudioAddonIdKey, "").takeIf { it.isNotBlank() },
-                )
+                (if (extensionManager.hasEnabledAddons()) {
+                  extensionManager.resolveStream(
+                    knownTitle,
+                    knownArtist,
+                    knownDuration,
+                    mediaId,
+                    dataStore.get(PreferredAudioAddonIdKey, "").takeIf { it.isNotBlank() },
+                  )
+                } else null)
+                  ?: ExtraAudioSources.resolveAsAddonStream(
+                    title = knownTitle,
+                    artist = knownArtist,
+                    enableMonochrome = dataStore.get(MonochromeSourceEnabledKey, false),
+                    enableJioSaavn = dataStore.get(JioSaavnSourceEnabledKey, false),
+                  )
               } else null
             Timber.tag("MusicService")
               .e(
@@ -5244,6 +5302,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     silenceProcessor: SilenceDetectorAudioProcessor,
     duckProcessor: AutomixDuckAudioProcessor,
     stereoWidener: StereoWidenerAudioProcessor,
+    spatialReverb: SpatialReverbAudioProcessor,
   ) =
     object : DefaultRenderersFactory(this) {
         override fun buildAudioSink(
@@ -5262,6 +5321,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                     duckProcessor,
                     silenceProcessor,
                     stereoWidener,
+                    spatialReverb,
                   ),
                   SilenceSkippingAudioProcessor(2_000_000, 20_000, 256),
                   SonicAudioProcessor(),
@@ -5375,7 +5435,11 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       }
     }
 
-    if (playbackStats.totalPlayTimeMs >= historyDurationMs) {
+    if (
+      playbackStats.totalPlayTimeMs >= historyDurationMs &&
+        !dataStore.get(PauseListenHistoryKey, false) &&
+        !YouTube.cookie.isNullOrEmpty()
+    ) {
       scope.launch(Dispatchers.IO) {
         val playbackUrl =
           database.format(mediaItem.mediaId).first()?.playbackUrl
@@ -5385,7 +5449,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
               ?.videostatsPlaybackUrl
               ?.baseUrl
         playbackUrl?.let {
-          YouTube.registerPlayback(null, playbackUrl).onFailure { reportException(it) }
+          YouTube.registerPlayback(null, it).onFailure { reportException(it) }
         }
       }
     }
@@ -5762,15 +5826,25 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           .getOrDefault(false)
         val canUseAddon = !isDataSaver && (preferExtensionAudio || audioQuality.permitsAddons())
 
-        if (canUseAddon && extensionManager.hasEnabledAddons()) {
+        val monoEnabled = dataStore.get(MonochromeSourceEnabledKey, false)
+        val saavnEnabled = dataStore.get(JioSaavnSourceEnabledKey, false)
+        if (canUseAddon && (extensionManager.hasEnabledAddons() || monoEnabled || saavnEnabled)) {
           val extensionStream =
-            extensionManager.resolveStream(
-              knownTitle,
-              knownArtist,
-              knownDuration,
-              mediaId,
-              dataStore.get(PreferredAudioAddonIdKey, "").takeIf { it.isNotBlank() },
-            )
+            (if (extensionManager.hasEnabledAddons()) {
+              extensionManager.resolveStream(
+                knownTitle,
+                knownArtist,
+                knownDuration,
+                mediaId,
+                dataStore.get(PreferredAudioAddonIdKey, "").takeIf { it.isNotBlank() },
+              )
+            } else null)
+              ?: ExtraAudioSources.resolveAsAddonStream(
+                title = knownTitle,
+                artist = knownArtist,
+                enableMonochrome = monoEnabled,
+                enableJioSaavn = saavnEnabled,
+              )
           if (!isPreferredAddonGenerationCurrent(resolutionGeneration)) return@withContext null
           if (extensionStream != null) return@withContext extensionStream.url
         }
@@ -6929,7 +7003,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                   (preferExtensionAudio || effectivePreloadQuality.permitsAddons()) &&
                   addonAllowedFor(mediaId) &&
                   losslessFitsNetwork(effectivePreloadQuality)
-              val hasEnabledAddons = extensionManager.hasEnabledAddons()
+              val monoPreload = dataStore.get(MonochromeSourceEnabledKey, false)
+              val saavnPreload = dataStore.get(JioSaavnSourceEnabledKey, false)
+              val hasEnabledAddons = extensionManager.hasEnabledAddons() || monoPreload || saavnPreload
 
               // Try extension first
               var extStream: com.music.echo.extensions.AddonStreamResponse? = null
@@ -6963,13 +7039,21 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                     ?: queueMeta?.duration?.takeIf { it > 0 }?.times(1000L)
 
                 extStream =
-                  extensionManager.resolveStream(
-                    addonTitle,
-                    addonArtist,
-                    addonDuration,
-                    mediaId,
-                    dataStore.get(PreferredAudioAddonIdKey, "").takeIf { it.isNotBlank() },
-                  )
+                  (if (extensionManager.hasEnabledAddons()) {
+                    extensionManager.resolveStream(
+                      addonTitle,
+                      addonArtist,
+                      addonDuration,
+                      mediaId,
+                      dataStore.get(PreferredAudioAddonIdKey, "").takeIf { it.isNotBlank() },
+                    )
+                  } else null)
+                    ?: ExtraAudioSources.resolveAsAddonStream(
+                      title = addonTitle,
+                      artist = addonArtist,
+                      enableMonochrome = monoPreload,
+                      enableJioSaavn = saavnPreload,
+                    )
               }
 
               if (extStream != null) {
