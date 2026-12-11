@@ -61,6 +61,7 @@ import echo.music.iad1tya.ui.screens.settings.EchoConnectSettingsScreen
 import echo.music.iad1tya.ui.screens.settings.GlassEffectSettings
 import echo.music.iad1tya.ui.screens.settings.MusicFlowSettings
 import echo.music.iad1tya.ui.screens.settings.PlayerSettings
+import echo.music.iad1tya.ui.screens.settings.PlayerSettingsSection
 import echo.music.iad1tya.ui.screens.settings.PrivacySettings
 import echo.music.iad1tya.ui.screens.settings.SettingsScreen
 import echo.music.iad1tya.ui.screens.settings.StorageSettings
@@ -499,6 +500,25 @@ fun NavGraphBuilder.navigationBuilder(
       navController,
       scrollBehavior,
       highlightKey = backStackEntry.arguments?.getString("highlightKey"),
+    )
+  }
+
+  composable(
+    route = "settings/player/{section}?highlightKey={highlightKey}",
+    arguments =
+      listOf(
+        navArgument("section") { type = NavType.StringType },
+        navArgument("highlightKey") {
+          type = NavType.StringType
+          nullable = true
+        },
+      ),
+  ) { backStackEntry ->
+    PlayerSettings(
+      navController,
+      scrollBehavior,
+      highlightKey = backStackEntry.arguments?.getString("highlightKey"),
+      section = PlayerSettingsSection.fromId(backStackEntry.arguments?.getString("section")),
     )
   }
 

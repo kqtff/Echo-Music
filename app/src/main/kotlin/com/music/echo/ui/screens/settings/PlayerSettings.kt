@@ -96,6 +96,7 @@ fun PlayerSettings(
   navController: NavController,
   scrollBehavior: TopAppBarScrollBehavior,
   highlightKey: String? = null,
+  section: PlayerSettingsSection = PlayerSettingsSection.HUB,
 ) {
   val scrollState = androidx.compose.foundation.rememberScrollState()
 
@@ -464,193 +465,68 @@ fun PlayerSettings(
 
     Spacer(modifier = Modifier.height(16.dp))
 
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = "Data Saver",
-      items =
-        buildList {
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == "Data Saver Mode (Beta)"),
-              icon = painterResource(R.drawable.offline),
-              title = { Text("Data Saver Mode (Beta)") },
-              description = {
-                Text(
-                  "Disable lyrics, videos, preloading, background syncs, and force Opus audio to save data.",
-                )
-              },
-              trailingContent = {
-                Switch(
-                  checked = dataSaverEnabled,
-                  onCheckedChange = onDataSaverEnabledChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (dataSaverEnabled) R.drawable.check else R.drawable.close,
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
+    when (section) {
+      PlayerSettingsSection.HUB -> {
+        PlayerSettingsHub(
+          navController = navController,
+          scrollState = scrollState,
+          transitionsSummary =
+            when {
+              automixCrossfade -> stringResource(R.string.player_summary_automix)
+              crossfadeEnabled ->
+                stringResource(R.string.player_summary_crossfade, crossfadeDuration.toInt())
+              else -> stringResource(R.string.player_summary_off)
+            },
+          qualitySummary =
+            if (dataSaverEnabled) {
+              stringResource(R.string.player_summary_data_saver)
+            } else {
+              stringResource(
+                R.string.player_summary_quality,
+                audioQualityWifi.label,
+                audioQualityCellular.label,
+              )
+            },
+        )
+      }
+
+      PlayerSettingsSection.TRANSITIONS -> {
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.player_group_crossfade),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.crossfade)),
+                  icon = painterResource(R.drawable.linear_scale),
+                  title = { Text(stringResource(R.string.crossfade)) },
+                  description = { Text(stringResource(R.string.crossfade_desc)) },
+                  showBadge = true,
+                  trailingContent = {
+                    Switch(
+                      checked = crossfadeEnabled,
+                      onCheckedChange = {
+                        if (!crossfadeEnabled) {
+                          showCrossfadeBetaDialog = true
+                        } else {
+                          onCrossfadeEnabledChange(false)
+                          onAutomixCrossfadeChange(false)
+                        }
+                      },
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (crossfadeEnabled) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
                     )
                   },
-                )
-              },
-              onClick = { onDataSaverEnabledChange(!dataSaverEnabled) },
-            ),
-          )
-        },
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.player),
-      items =
-        buildList {
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.show_seek_buttons)),
-              icon = painterResource(R.drawable.fast_forward),
-              title = { Text(stringResource(R.string.show_seek_buttons)) },
-              description = { Text(stringResource(R.string.show_seek_buttons_desc)) },
-              trailingContent = {
-                Switch(checked = showSeekButtons, onCheckedChange = onShowSeekButtonsChange)
-              },
-              onClick = { onShowSeekButtonsChange(!showSeekButtons) },
-            ),
-          )
-
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.audio_quality_wifi)),
-              icon = painterResource(R.drawable.wifi_proxy),
-              title = { Text(stringResource(R.string.audio_quality_wifi)) },
-              description = {
-                Text("${audioQualityWifi.label} · ${audioQualityWifi.detail}")
-              },
-              onClick = { showAudioQualityWifiDialog = true },
-            ),
-          )
-
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.audio_quality_cellular)),
-              icon = painterResource(R.drawable.network_node),
-              title = { Text(stringResource(R.string.audio_quality_cellular)) },
-              description = {
-                Text(
-                  "${audioQualityCellular.label} · ${audioQualityCellular.detail} (${audioQualityCellular.hourly})",
-                )
-              },
-              onClick = { showAudioQualityCellularDialog = true },
-            ),
-          )
-
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.download_quality_title)),
-              icon = painterResource(R.drawable.download),
-              title = { Text(stringResource(R.string.download_quality_title)) },
-              description = {
-                Text(
-                  when (downloadQuality) {
-                    echo.music.iad1tya.constants.DownloadQuality.YOUTUBE ->
-                      "YouTube Music (AAC/Default)"
-                    else -> "YouTube Music (AAC/Default)"
-                  },
-                )
-              },
-              onClick = { showDownloadQualityDialog = true },
-            ),
-          )
-
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == "Download with metadata"),
-              icon = painterResource(R.drawable.download),
-              title = { Text("Download with metadata") },
-              description = { Text("Downloads lyrics when downloading a song") },
-              trailingContent = {
-                Switch(
-                  checked = downloadWithMetadata,
-                  onCheckedChange = onDownloadWithMetadataChange,
-                  thumbContent = {
-                    if (downloadWithMetadata) {
-                      Icon(
-                        painter = painterResource(id = R.drawable.check),
-                        contentDescription = null,
-                        modifier = Modifier.size(SwitchDefaults.IconSize),
-                      )
-                    } else {
-                      Icon(
-                        painter = painterResource(id = R.drawable.close),
-                        contentDescription = null,
-                        modifier = Modifier.size(SwitchDefaults.IconSize),
-                      )
-                    }
-                  },
-                )
-              },
-              onClick = { onDownloadWithMetadataChange(!downloadWithMetadata) },
-            ),
-          )
-
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.download_on_wifi_only)),
-              icon = painterResource(R.drawable.download),
-              title = { Text(stringResource(R.string.download_on_wifi_only)) },
-              description = { Text(stringResource(R.string.download_on_wifi_only_desc)) },
-              trailingContent = {
-                Switch(
-                  checked = downloadOnWifiOnly,
-                  onCheckedChange = onDownloadOnWifiOnlyChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (downloadOnWifiOnly) R.drawable.check else R.drawable.close,
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
-                    )
-                  },
-                )
-              },
-              onClick = { onDownloadOnWifiOnlyChange(!downloadOnWifiOnly) },
-            ),
-          )
-
-          add(
-            Material3SettingsItem(
-              isHighlighted = false,
-              icon = painterResource(R.drawable.tune),
-              title = { Text("Playback Engine") },
-              description = {
-                Text(
-                  when (playbackEngine) {
-                    echo.music.iad1tya.constants.PlaybackEngine.POTOKEN -> "eXtended InnerTube"
-                    echo.music.iad1tya.constants.PlaybackEngine.BRAVEPIPE -> "BravePipe (NewPipe)"
-                    echo.music.iad1tya.constants.PlaybackEngine.AUTO -> "Auto (Try Both)"
-                  },
-                )
-              },
-              onClick = { showPlaybackEngineDialog = true },
-            ),
-          )
-
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.crossfade)),
-              icon = painterResource(R.drawable.linear_scale),
-              title = { Text(stringResource(R.string.crossfade)) },
-              description = { Text(stringResource(R.string.crossfade_desc)) },
-              showBadge = true,
-              trailingContent = {
-                Switch(
-                  checked = crossfadeEnabled,
-                  onCheckedChange = {
+                  onClick = {
                     if (!crossfadeEnabled) {
                       showCrossfadeBetaDialog = true
                     } else {
@@ -658,1050 +534,1326 @@ fun PlayerSettings(
                       onAutomixCrossfadeChange(false)
                     }
                   },
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (crossfadeEnabled) R.drawable.check else R.drawable.close,
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
-                    )
-                  },
-                )
-              },
-              onClick = {
-                if (!crossfadeEnabled) {
-                  showCrossfadeBetaDialog = true
-                } else {
-                  onCrossfadeEnabledChange(false)
-                  onAutomixCrossfadeChange(false)
-                }
-              },
-            ),
-          )
-          if (crossfadeEnabled) {
-            add(
-              Material3SettingsItem(
-                isHighlighted = (highlightKey == stringResource(R.string.crossfade_duration)),
-                icon = painterResource(R.drawable.timer),
-                title = { Text(stringResource(R.string.crossfade_duration)) },
-                description = {
-                  Column {
-                    Text(
-                      pluralStringResource(
-                        R.plurals.seconds,
-                        crossfadeDuration.toInt(),
-                        crossfadeDuration.toInt(),
-                      ),
-                    )
-                    Slider(
-                      value = crossfadeDuration,
-                      onValueChange = onCrossfadeDurationChange,
-                      valueRange = 1f..15f,
-                      steps = 14,
-                    )
-                  }
-                },
-              ),
-            )
-            add(
-              Material3SettingsItem(
-                isHighlighted = (highlightKey == stringResource(R.string.crossfade_gapless)),
-                icon = painterResource(R.drawable.album),
-                title = { Text(stringResource(R.string.crossfade_gapless)) },
-                description = { Text(stringResource(R.string.crossfade_gapless_desc)) },
-                trailingContent = {
-                  Switch(
-                    checked = crossfadeGapless,
-                    onCheckedChange = onCrossfadeGaplessChange,
-                    thumbContent = {
-                      Icon(
-                        painter =
-                          painterResource(
-                            id = if (crossfadeGapless) R.drawable.check else R.drawable.close,
+                ),
+              )
+              if (crossfadeEnabled) {
+                add(
+                  Material3SettingsItem(
+                    isHighlighted = (highlightKey == stringResource(R.string.crossfade_duration)),
+                    icon = painterResource(R.drawable.timer),
+                    title = { Text(stringResource(R.string.crossfade_duration)) },
+                    description = {
+                      Column {
+                        Text(
+                          pluralStringResource(
+                            R.plurals.seconds,
+                            crossfadeDuration.toInt(),
+                            crossfadeDuration.toInt(),
                           ),
-                        contentDescription = null,
-                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                        Slider(
+                          value = crossfadeDuration,
+                          onValueChange = onCrossfadeDurationChange,
+                          valueRange = 1f..15f,
+                          steps = 14,
+                        )
+                      }
+                    },
+                  ),
+                )
+                add(
+                  Material3SettingsItem(
+                    isHighlighted = (highlightKey == stringResource(R.string.crossfade_gapless)),
+                    icon = painterResource(R.drawable.album),
+                    title = { Text(stringResource(R.string.crossfade_gapless)) },
+                    description = { Text(stringResource(R.string.crossfade_gapless_desc)) },
+                    trailingContent = {
+                      Switch(
+                        checked = crossfadeGapless,
+                        onCheckedChange = onCrossfadeGaplessChange,
+                        thumbContent = {
+                          Icon(
+                            painter =
+                              painterResource(
+                                id = if (crossfadeGapless) R.drawable.check else R.drawable.close,
+                              ),
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                          )
+                        },
                       )
                     },
-                  )
-                },
-                onClick = { onCrossfadeGaplessChange(!crossfadeGapless) },
-              ),
-            )
-          }
-          // Shown (disabled) even with crossfade off so its settings-search result has a row to
-          // land on.
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.crossfade_manual_skip)),
-              icon = painterResource(R.drawable.skip_next),
-              title = { Text(stringResource(R.string.crossfade_manual_skip)) },
-              description = {
-                Text(
-                  stringResource(
-                    if (crossfadeEnabled) R.string.crossfade_manual_skip_desc
-                    else R.string.crossfade_manual_skip_requires_crossfade
-                  )
+                    onClick = { onCrossfadeGaplessChange(!crossfadeGapless) },
+                  ),
                 )
-              },
-              trailingContent = {
-                Switch(
-                  checked = crossfadeEnabled && crossfadeManualSkip,
-                  onCheckedChange = onCrossfadeManualSkipChange,
-                  enabled = crossfadeEnabled,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id =
-                            if (crossfadeEnabled && crossfadeManualSkip) R.drawable.check
-                            else R.drawable.close,
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
+              }
+              // Shown (disabled) even with crossfade off so its settings-search result has a row to
+              // land on.
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.crossfade_manual_skip)),
+                  icon = painterResource(R.drawable.skip_next),
+                  title = { Text(stringResource(R.string.crossfade_manual_skip)) },
+                  description = {
+                    Text(
+                      stringResource(
+                        if (crossfadeEnabled) R.string.crossfade_manual_skip_desc
+                        else R.string.crossfade_manual_skip_requires_crossfade
+                      )
                     )
                   },
-                )
-              },
-              onClick = {
-                if (crossfadeEnabled) onCrossfadeManualSkipChange(!crossfadeManualSkip)
-              },
-            ),
-          )
-
-          add(
-            Material3SettingsItem(
-              isHighlighted = highlightKey == stringResource(R.string.automix),
-              icon = painterResource(R.drawable.graphic_eq),
-              title = { Text(stringResource(R.string.automix)) },
-              description = { Text(stringResource(R.string.automix_desc)) },
-              trailingContent = {
-                Switch(
-                  checked = automixCrossfade,
-                  onCheckedChange = {
-                    onAutomixCrossfadeChange(it)
-                    if (it) {
+                  trailingContent = {
+                    Switch(
+                      checked = crossfadeEnabled && crossfadeManualSkip,
+                      onCheckedChange = onCrossfadeManualSkipChange,
+                      enabled = crossfadeEnabled,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id =
+                                if (crossfadeEnabled && crossfadeManualSkip) R.drawable.check
+                                else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = {
+                    if (crossfadeEnabled) onCrossfadeManualSkipChange(!crossfadeManualSkip)
+                  },
+                ),
+              )
+            },
+        )
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.player_group_automix),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = highlightKey == stringResource(R.string.automix),
+                  icon = painterResource(R.drawable.graphic_eq),
+                  title = { Text(stringResource(R.string.automix)) },
+                  description = { Text(stringResource(R.string.automix_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = automixCrossfade,
+                      onCheckedChange = {
+                        onAutomixCrossfadeChange(it)
+                        if (it) {
+                          onCrossfadeEnabledChange(true)
+                        } else {
+                          onCrossfadeEnabledChange(false)
+                        }
+                      },
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (automixCrossfade) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = {
+                    val newValue = !automixCrossfade
+                    onAutomixCrossfadeChange(newValue)
+                    if (newValue) {
                       onCrossfadeEnabledChange(true)
                     } else {
                       onCrossfadeEnabledChange(false)
                     }
                   },
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (automixCrossfade) R.drawable.check else R.drawable.close,
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
-                    )
-                  },
+                ),
+              )
+              if (crossfadeEnabled || automixCrossfade) {
+                add(
+                  Material3SettingsItem(
+                    icon = painterResource(R.drawable.graphic_eq),
+                    title = { Text("Crossmix transition style") },
+                    description = { Text("${crossmixStyle.title} — ${crossmixStyle.subtitle}") },
+                    onClick = { showCrossmixStyleDialog = true },
+                  ),
                 )
-              },
-              onClick = {
-                val newValue = !automixCrossfade
-                onAutomixCrossfadeChange(newValue)
-                if (newValue) {
-                  onCrossfadeEnabledChange(true)
-                } else {
-                  onCrossfadeEnabledChange(false)
-                }
-              },
-            ),
-          )
-          if (automixCrossfade) {
-            add(
-              Material3SettingsItem(
-                isHighlighted = highlightKey == stringResource(R.string.automix_debug),
-                icon = painterResource(R.drawable.bug_report),
-                title = { Text(stringResource(R.string.automix_debug)) },
-                description = { Text(stringResource(R.string.automix_debug_desc)) },
-                trailingContent = {
-                  Switch(
-                    checked = automixDebugOverlay,
-                    onCheckedChange = onAutomixDebugOverlayChange,
-                    thumbContent = {
-                      Icon(
-                        painter =
-                          painterResource(
-                            id = if (automixDebugOverlay) R.drawable.check else R.drawable.close,
-                          ),
-                        contentDescription = null,
-                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                add(
+                  Material3SettingsItem(
+                    icon = painterResource(R.drawable.timer),
+                    title = { Text("Crossmix length preset") },
+                    description = { Text(crossmixLength.label) },
+                    onClick = { showCrossmixLengthDialog = true },
+                  ),
+                )
+                add(
+                  Material3SettingsItem(
+                    icon = painterResource(R.drawable.graphic_eq),
+                    title = { Text("Crossmix DJ stunts") },
+                    description = { Text("Allow energy lifts, filter sweeps, and tape-stop transitions") },
+                    trailingContent = {
+                      Switch(
+                        checked = crossmixStunts,
+                        onCheckedChange = onCrossmixStuntsChange,
+                        thumbContent = {
+                          Icon(
+                            painter =
+                              painterResource(
+                                id = if (crossmixStunts) R.drawable.check else R.drawable.close,
+                              ),
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                          )
+                        },
                       )
                     },
-                  )
-                },
-                onClick = { onAutomixDebugOverlayChange(!automixDebugOverlay) },
-              ),
-            )
-          }
-          if (crossfadeEnabled || automixCrossfade) {
-            add(
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.graphic_eq),
-                title = { Text("Crossmix transition style") },
-                description = { Text("${crossmixStyle.title} — ${crossmixStyle.subtitle}") },
-                onClick = { showCrossmixStyleDialog = true },
-              ),
-            )
-            add(
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.timer),
-                title = { Text("Crossmix length preset") },
-                description = { Text(crossmixLength.label) },
-                onClick = { showCrossmixLengthDialog = true },
-              ),
-            )
-            add(
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.graphic_eq),
-                title = { Text("Crossmix DJ stunts") },
-                description = { Text("Allow energy lifts, filter sweeps, and tape-stop transitions") },
-                trailingContent = {
-                  Switch(
-                    checked = crossmixStunts,
-                    onCheckedChange = onCrossmixStuntsChange,
-                    thumbContent = {
-                      Icon(
-                        painter =
-                          painterResource(
-                            id = if (crossmixStunts) R.drawable.check else R.drawable.close,
-                          ),
-                        contentDescription = null,
-                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                    onClick = { onCrossmixStuntsChange(!crossmixStunts) },
+                  ),
+                )
+              }
+            },
+        )
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.advanced),
+          items =
+            buildList {
+              if (automixCrossfade) {
+                add(
+                  Material3SettingsItem(
+                    isHighlighted = highlightKey == stringResource(R.string.automix_debug),
+                    icon = painterResource(R.drawable.bug_report),
+                    title = { Text(stringResource(R.string.automix_debug)) },
+                    description = { Text(stringResource(R.string.automix_debug_desc)) },
+                    trailingContent = {
+                      Switch(
+                        checked = automixDebugOverlay,
+                        onCheckedChange = onAutomixDebugOverlayChange,
+                        thumbContent = {
+                          Icon(
+                            painter =
+                              painterResource(
+                                id = if (automixDebugOverlay) R.drawable.check else R.drawable.close,
+                              ),
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                          )
+                        },
                       )
                     },
-                  )
-                },
-                onClick = { onCrossmixStuntsChange(!crossmixStunts) },
-              ),
-            )
-          }
+                    onClick = { onAutomixDebugOverlayChange(!automixDebugOverlay) },
+                  ),
+                )
+              }
+            },
+        )
+      }
 
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == "Bit-Perfect USB-DAC"),
-              icon = painterResource(R.drawable.volume_up),
-              title = { Text("Bit-Perfect USB-DAC Output") },
-              description = { Text("Direct UAC1/UAC2 driver bypassing Android OS mixer") },
-              trailingContent = {
-                Switch(
-                  checked = enableBitPerfectUsbDac,
-                  onCheckedChange = onEnableBitPerfectUsbDacChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (enableBitPerfectUsbDac) R.drawable.check else R.drawable.close,
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
+      PlayerSettingsSection.PLAYBACK -> {
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.player_group_controls),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.show_seek_buttons)),
+                  icon = painterResource(R.drawable.fast_forward),
+                  title = { Text(stringResource(R.string.show_seek_buttons)) },
+                  description = { Text(stringResource(R.string.show_seek_buttons_desc)) },
+                  trailingContent = {
+                    Switch(checked = showSeekButtons, onCheckedChange = onShowSeekButtonsChange)
+                  },
+                  onClick = { onShowSeekButtonsChange(!showSeekButtons) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.seek_seconds_addup)),
+                  icon = painterResource(R.drawable.arrow_forward),
+                  title = { Text(stringResource(R.string.seek_seconds_addup)) },
+                  description = { Text(stringResource(R.string.seek_seconds_addup_description)) },
+                  trailingContent = {
+                    Switch(
+                      checked = seekExtraSeconds,
+                      onCheckedChange = onSeekExtraSeconds,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (seekExtraSeconds) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
                     )
                   },
-                )
-              },
-              onClick = { onEnableBitPerfectUsbDacChange(!enableBitPerfectUsbDac) },
-            ),
-          )
-
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.history_duration)),
-              icon = painterResource(R.drawable.history),
-              title = { Text(stringResource(R.string.history_duration)) },
-              description = {
-                Slider(
-                  value = historyDuration,
-                  onValueChange = { onHistoryDurationChange(it.roundToInt().toFloat()) },
-                  valueRange = 1f..100f,
-                  steps = 9,
-                )
-              },
-              trailingContent = { Text(text = historyDuration.roundToInt().toString()) },
-            ),
-          )
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.skip_silence)),
-              icon = painterResource(R.drawable.fast_forward),
-              title = { Text(stringResource(R.string.skip_silence)) },
-              description = { Text(stringResource(R.string.skip_silence_desc)) },
-              trailingContent = {
-                Switch(
-                  checked = skipSilence,
-                  onCheckedChange = onSkipSilenceChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (skipSilence) R.drawable.check else R.drawable.close,
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
+                  onClick = { onSeekExtraSeconds(!seekExtraSeconds) },
+                ),
+              )
+            },
+        )
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.player_group_listening),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.skip_silence)),
+                  icon = painterResource(R.drawable.fast_forward),
+                  title = { Text(stringResource(R.string.skip_silence)) },
+                  description = { Text(stringResource(R.string.skip_silence_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = skipSilence,
+                      onCheckedChange = onSkipSilenceChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (skipSilence) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
                     )
                   },
-                )
-              },
-              onClick = { onSkipSilenceChange(!skipSilence) },
-            ),
-          )
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.skip_silence_instant)),
-              icon = painterResource(R.drawable.skip_next),
-              title = { Text(stringResource(R.string.skip_silence_instant)) },
-              description = { Text(stringResource(R.string.skip_silence_instant_desc)) },
-              trailingContent = {
-                Switch(
-                  checked = skipSilenceInstant,
-                  onCheckedChange = { onSkipSilenceInstantChange(it) },
-                  enabled = skipSilence,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (skipSilenceInstant) R.drawable.check else R.drawable.close,
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
+                  onClick = { onSkipSilenceChange(!skipSilence) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.skip_silence_instant)),
+                  icon = painterResource(R.drawable.skip_next),
+                  title = { Text(stringResource(R.string.skip_silence_instant)) },
+                  description = { Text(stringResource(R.string.skip_silence_instant_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = skipSilenceInstant,
+                      onCheckedChange = { onSkipSilenceInstantChange(it) },
+                      enabled = skipSilence,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (skipSilenceInstant) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
                     )
                   },
-                )
-              },
-              onClick = { if (skipSilence) onSkipSilenceInstantChange(!skipSilenceInstant) },
-            ),
-          )
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.audio_normalization)),
-              icon = painterResource(R.drawable.volume_up),
-              title = { Text(stringResource(R.string.audio_normalization)) },
-              description = { Text(stringResource(R.string.audio_normalization_desc)) },
-              trailingContent = {
-                Switch(
-                  checked = audioNormalization,
-                  onCheckedChange = onAudioNormalizationChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (audioNormalization) R.drawable.check else R.drawable.close,
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
+                  onClick = { if (skipSilence) onSkipSilenceInstantChange(!skipSilenceInstant) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.varispeed)),
+                  icon = painterResource(R.drawable.speed),
+                  title = { Text(stringResource(R.string.varispeed)) },
+                  description = { Text(stringResource(R.string.varispeed_description)) },
+                  trailingContent = {
+                    Switch(
+                      checked = varispeed,
+                      onCheckedChange = onVarispeedChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(id = if (varispeed) R.drawable.check else R.drawable.close),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
                     )
                   },
-                )
-              },
-              onClick = { onAudioNormalizationChange(!audioNormalization) },
-            ),
-          )
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.varispeed)),
-              icon = painterResource(R.drawable.speed),
-              title = { Text(stringResource(R.string.varispeed)) },
-              description = { Text(stringResource(R.string.varispeed_description)) },
-              trailingContent = {
-                Switch(
-                  checked = varispeed,
-                  onCheckedChange = onVarispeedChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(id = if (varispeed) R.drawable.check else R.drawable.close),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
+                  onClick = { onVarispeedChange(!varispeed) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.history_duration)),
+                  icon = painterResource(R.drawable.history),
+                  title = { Text(stringResource(R.string.history_duration)) },
+                  description = {
+                    Slider(
+                      value = historyDuration,
+                      onValueChange = { onHistoryDurationChange(it.roundToInt().toFloat()) },
+                      valueRange = 1f..100f,
+                      steps = 9,
                     )
                   },
-                )
-              },
-              onClick = { onVarispeedChange(!varispeed) },
-            ),
-          )
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.audio_loudness_preset)),
-              icon = painterResource(R.drawable.volume_up),
-              title = { Text(stringResource(R.string.audio_loudness_preset)) },
-              description = {
-                Text(
-                  when (audioLoudnessPreset) {
-                    echo.music.iad1tya.constants.AudioLoudnessPreset.QUIET ->
-                      stringResource(R.string.loudness_preset_quiet)
-                    echo.music.iad1tya.constants.AudioLoudnessPreset.NORMAL ->
-                      stringResource(R.string.loudness_preset_normal)
-                    echo.music.iad1tya.constants.AudioLoudnessPreset.LOUD ->
-                      stringResource(R.string.loudness_preset_loud)
-                    echo.music.iad1tya.constants.AudioLoudnessPreset.AGGRESSIVE ->
-                      stringResource(R.string.loudness_preset_aggressive)
-                  },
-                )
-              },
-              onClick = { showLoudnessPresetDialog = true },
-            ),
-          )
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.spatial_audio)),
-              icon = painterResource(R.drawable.graphic_eq),
-              title = { Text(stringResource(R.string.spatial_audio)) },
-              description = { Text(stringResource(R.string.spatial_audio_desc)) },
-              trailingContent = {
-                Switch(
-                  checked = spatialAudio,
-                  onCheckedChange = onSpatialAudioChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (spatialAudio) R.drawable.check else R.drawable.close,
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
+                  trailingContent = { Text(text = historyDuration.roundToInt().toString()) },
+                ),
+              )
+            },
+        )
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.player_group_preloading),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == "Preload Next Song"),
+                  icon = painterResource(R.drawable.skip_next),
+                  title = { Text("Preload Next Song") },
+                  description = { Text("Cache the next song for gapless playback") },
+                  trailingContent = {
+                    Switch(
+                      checked = preloadNextSongEnabled,
+                      onCheckedChange = onPreloadNextSongEnabledChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (preloadNextSongEnabled) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
                     )
                   },
-                )
-              },
-              onClick = { onSpatialAudioChange(!spatialAudio) },
-            ),
-          )
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.audio_offload)),
-              icon = painterResource(R.drawable.graphic_eq),
-              title = { Text(stringResource(R.string.audio_offload)) },
-              description = {
-                Text(
-                  if (crossfadeEnabled) stringResource(R.string.audio_offload_disabled_by_crossfade)
-                  else stringResource(R.string.audio_offload_description),
-                )
-              },
-              trailingContent = {
-                Switch(
-                  checked = if (crossfadeEnabled) false else audioOffload,
-                  onCheckedChange = onAudioOffloadChange,
-                  enabled = !crossfadeEnabled,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id =
-                            if (!crossfadeEnabled && audioOffload) R.drawable.check
-                            else R.drawable.close,
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
-                    )
-                  },
-                )
-              },
-              onClick = { if (!crossfadeEnabled) onAudioOffloadChange(!audioOffload) },
-            ),
-          )
-
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == "Preload Next Song"),
-              icon = painterResource(R.drawable.skip_next),
-              title = { Text("Preload Next Song") },
-              description = { Text("Cache the next song for gapless playback") },
-              trailingContent = {
-                Switch(
-                  checked = preloadNextSongEnabled,
-                  onCheckedChange = onPreloadNextSongEnabledChange,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (preloadNextSongEnabled) R.drawable.check else R.drawable.close,
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
-                    )
-                  },
-                )
-              },
-              onClick = { onPreloadNextSongEnabledChange(!preloadNextSongEnabled) },
-            ),
-          )
-
-          if (preloadNextSongEnabled) {
-            add(
-              Material3SettingsItem(
-                isHighlighted = (highlightKey == "Preload Limit"),
-                icon = painterResource(R.drawable.library_music),
-                title = { Text("Preload Limit") },
-                description = {
-                  Slider(
-                    value = preloadNextSongLimit.toFloat(),
-                    onValueChange = { onPreloadNextSongLimitChange(it.roundToInt()) },
-                    valueRange = 1f..10f,
-                    steps = 9,
-                  )
-                },
-                trailingContent = { Text(text = preloadNextSongLimit.toString()) },
-              ),
-            )
-
-            add(
-              Material3SettingsItem(
-                isHighlighted = (highlightKey == "Preload Lyrics"),
-                icon = painterResource(R.drawable.queue_music),
-                title = { Text("Preload Lyrics") },
-                description = { Text("Also cache lyrics for the preloaded songs") },
-                trailingContent = {
-                  Switch(
-                    checked = preloadLyricsEnabled,
-                    onCheckedChange = onPreloadLyricsEnabledChange,
-                    thumbContent = {
-                      Icon(
-                        painter =
-                          painterResource(
-                            id = if (preloadLyricsEnabled) R.drawable.check else R.drawable.close,
-                          ),
-                        contentDescription = null,
-                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                  onClick = { onPreloadNextSongEnabledChange(!preloadNextSongEnabled) },
+                ),
+              )
+              if (preloadNextSongEnabled) {
+                add(
+                  Material3SettingsItem(
+                    isHighlighted = (highlightKey == "Preload Limit"),
+                    icon = painterResource(R.drawable.library_music),
+                    title = { Text("Preload Limit") },
+                    description = {
+                      Slider(
+                        value = preloadNextSongLimit.toFloat(),
+                        onValueChange = { onPreloadNextSongLimitChange(it.roundToInt()) },
+                        valueRange = 1f..10f,
+                        steps = 9,
                       )
                     },
-                  )
-                },
-                onClick = { onPreloadLyricsEnabledChange(!preloadLyricsEnabled) },
-              ),
-            )
-          }
+                    trailingContent = { Text(text = preloadNextSongLimit.toString()) },
+                  ),
+                )
 
-          if (BuildConfig.CAST_AVAILABLE) {
-            add(
-              Material3SettingsItem(
-                isHighlighted = (highlightKey == stringResource(R.string.google_cast)),
-                icon = painterResource(R.drawable.cast),
-                title = { Text(stringResource(R.string.google_cast)) },
-                description = { Text(stringResource(R.string.google_cast_description)) },
-                trailingContent = {
-                  Switch(
-                    checked = enableGoogleCast,
-                    onCheckedChange = onEnableGoogleCastChange,
-                    thumbContent = {
-                      Icon(
-                        painter =
-                          painterResource(
-                            id = if (enableGoogleCast) R.drawable.check else R.drawable.close,
-                          ),
-                        contentDescription = null,
-                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                add(
+                  Material3SettingsItem(
+                    isHighlighted = (highlightKey == "Preload Lyrics"),
+                    icon = painterResource(R.drawable.queue_music),
+                    title = { Text("Preload Lyrics") },
+                    description = { Text("Also cache lyrics for the preloaded songs") },
+                    trailingContent = {
+                      Switch(
+                        checked = preloadLyricsEnabled,
+                        onCheckedChange = onPreloadLyricsEnabledChange,
+                        thumbContent = {
+                          Icon(
+                            painter =
+                              painterResource(
+                                id = if (preloadLyricsEnabled) R.drawable.check else R.drawable.close,
+                              ),
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                          )
+                        },
                       )
                     },
-                  )
-                },
-                onClick = { onEnableGoogleCastChange(!enableGoogleCast) },
-              ),
-            )
-          }
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.seek_seconds_addup)),
-              icon = painterResource(R.drawable.arrow_forward),
-              title = { Text(stringResource(R.string.seek_seconds_addup)) },
-              description = { Text(stringResource(R.string.seek_seconds_addup_description)) },
-              trailingContent = {
-                Switch(
-                  checked = seekExtraSeconds,
-                  onCheckedChange = onSeekExtraSeconds,
-                  thumbContent = {
-                    Icon(
-                      painter =
-                        painterResource(
-                          id = if (seekExtraSeconds) R.drawable.check else R.drawable.close,
-                        ),
-                      contentDescription = null,
-                      modifier = Modifier.size(SwitchDefaults.IconSize),
+                    onClick = { onPreloadLyricsEnabledChange(!preloadLyricsEnabled) },
+                  ),
+                )
+              }
+            },
+        )
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.advanced),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == "Playback Engine"),
+                  icon = painterResource(R.drawable.tune),
+                  title = { Text("Playback Engine") },
+                  description = {
+                    Text(
+                      when (playbackEngine) {
+                        echo.music.iad1tya.constants.PlaybackEngine.POTOKEN -> "eXtended InnerTube"
+                        echo.music.iad1tya.constants.PlaybackEngine.BRAVEPIPE -> "BravePipe (NewPipe)"
+                        echo.music.iad1tya.constants.PlaybackEngine.AUTO -> "Auto (Try Both)"
+                      },
                     )
                   },
+                  onClick = { showPlaybackEngineDialog = true },
+                ),
+              )
+            },
+        )
+      }
+
+      PlayerSettingsSection.SOUND -> {
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.player_group_sound),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.audio_normalization)),
+                  icon = painterResource(R.drawable.volume_up),
+                  title = { Text(stringResource(R.string.audio_normalization)) },
+                  description = { Text(stringResource(R.string.audio_normalization_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = audioNormalization,
+                      onCheckedChange = onAudioNormalizationChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (audioNormalization) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onAudioNormalizationChange(!audioNormalization) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.audio_loudness_preset)),
+                  icon = painterResource(R.drawable.volume_up),
+                  title = { Text(stringResource(R.string.audio_loudness_preset)) },
+                  description = {
+                    Text(
+                      when (audioLoudnessPreset) {
+                        echo.music.iad1tya.constants.AudioLoudnessPreset.QUIET ->
+                          stringResource(R.string.loudness_preset_quiet)
+                        echo.music.iad1tya.constants.AudioLoudnessPreset.NORMAL ->
+                          stringResource(R.string.loudness_preset_normal)
+                        echo.music.iad1tya.constants.AudioLoudnessPreset.LOUD ->
+                          stringResource(R.string.loudness_preset_loud)
+                        echo.music.iad1tya.constants.AudioLoudnessPreset.AGGRESSIVE ->
+                          stringResource(R.string.loudness_preset_aggressive)
+                      },
+                    )
+                  },
+                  onClick = { showLoudnessPresetDialog = true },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.spatial_audio)),
+                  icon = painterResource(R.drawable.graphic_eq),
+                  title = { Text(stringResource(R.string.spatial_audio)) },
+                  description = { Text(stringResource(R.string.spatial_audio_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = spatialAudio,
+                      onCheckedChange = onSpatialAudioChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (spatialAudio) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onSpatialAudioChange(!spatialAudio) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.audio_offload)),
+                  icon = painterResource(R.drawable.graphic_eq),
+                  title = { Text(stringResource(R.string.audio_offload)) },
+                  description = {
+                    Text(
+                      if (crossfadeEnabled) stringResource(R.string.audio_offload_disabled_by_crossfade)
+                      else stringResource(R.string.audio_offload_description),
+                    )
+                  },
+                  trailingContent = {
+                    Switch(
+                      checked = if (crossfadeEnabled) false else audioOffload,
+                      onCheckedChange = onAudioOffloadChange,
+                      enabled = !crossfadeEnabled,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id =
+                                if (!crossfadeEnabled && audioOffload) R.drawable.check
+                                else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { if (!crossfadeEnabled) onAudioOffloadChange(!audioOffload) },
+                ),
+              )
+            },
+        )
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.player_group_tools),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.echo_equalizer)),
+                  icon = painterResource(R.drawable.echoequlizer),
+                  title = { Text(stringResource(R.string.echo_equalizer)) },
+                  description = { Text(stringResource(R.string.echo_equalizer_desc)) },
+                  onClick = { navController.navigate("settings/equalizer") },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  icon = painterResource(R.drawable.graphic_eq),
+                  title = { Text("Audio Lab & Signal Path") },
+                  description = { Text("Progenitor studio reverb, Spatial 8D orbit, and live DSP signal path") },
+                  onClick = { navController.navigate("settings/audio_lab") },
+                ),
+              )
+            },
+        )
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.advanced),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == "Bit-Perfect USB-DAC"),
+                  icon = painterResource(R.drawable.volume_up),
+                  title = { Text("Bit-Perfect USB-DAC Output") },
+                  description = { Text("Direct UAC1/UAC2 driver bypassing Android OS mixer") },
+                  trailingContent = {
+                    Switch(
+                      checked = enableBitPerfectUsbDac,
+                      onCheckedChange = onEnableBitPerfectUsbDacChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (enableBitPerfectUsbDac) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onEnableBitPerfectUsbDacChange(!enableBitPerfectUsbDac) },
+                ),
+              )
+            },
+        )
+      }
+
+      PlayerSettingsSection.QUALITY -> {
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.player_group_data_saver),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == "Data Saver Mode (Beta)"),
+                  icon = painterResource(R.drawable.offline),
+                  title = { Text("Data Saver Mode (Beta)") },
+                  description = {
+                    Text(
+                      "Disable lyrics, videos, preloading, background syncs, and force Opus audio to save data.",
+                    )
+                  },
+                  trailingContent = {
+                    Switch(
+                      checked = dataSaverEnabled,
+                      onCheckedChange = onDataSaverEnabledChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (dataSaverEnabled) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onDataSaverEnabledChange(!dataSaverEnabled) },
+                ),
+              )
+            },
+        )
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.player_group_streaming),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.audio_quality_wifi)),
+                  icon = painterResource(R.drawable.wifi_proxy),
+                  title = { Text(stringResource(R.string.audio_quality_wifi)) },
+                  description = {
+                    Text("${audioQualityWifi.label} · ${audioQualityWifi.detail}")
+                  },
+                  onClick = { showAudioQualityWifiDialog = true },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.audio_quality_cellular)),
+                  icon = painterResource(R.drawable.network_node),
+                  title = { Text(stringResource(R.string.audio_quality_cellular)) },
+                  description = {
+                    Text(
+                      "${audioQualityCellular.label} · ${audioQualityCellular.detail} (${audioQualityCellular.hourly})",
+                    )
+                  },
+                  onClick = { showAudioQualityCellularDialog = true },
+                ),
+              )
+            },
+        )
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.player_group_downloads),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.download_quality_title)),
+                  icon = painterResource(R.drawable.download),
+                  title = { Text(stringResource(R.string.download_quality_title)) },
+                  description = {
+                    Text(
+                      when (downloadQuality) {
+                        echo.music.iad1tya.constants.DownloadQuality.YOUTUBE ->
+                          "YouTube Music (AAC/Default)"
+                        else -> "YouTube Music (AAC/Default)"
+                      },
+                    )
+                  },
+                  onClick = { showDownloadQualityDialog = true },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == "Download with metadata"),
+                  icon = painterResource(R.drawable.download),
+                  title = { Text("Download with metadata") },
+                  description = { Text("Downloads lyrics when downloading a song") },
+                  trailingContent = {
+                    Switch(
+                      checked = downloadWithMetadata,
+                      onCheckedChange = onDownloadWithMetadataChange,
+                      thumbContent = {
+                        if (downloadWithMetadata) {
+                          Icon(
+                            painter = painterResource(id = R.drawable.check),
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                          )
+                        } else {
+                          Icon(
+                            painter = painterResource(id = R.drawable.close),
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                          )
+                        }
+                      },
+                    )
+                  },
+                  onClick = { onDownloadWithMetadataChange(!downloadWithMetadata) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.download_on_wifi_only)),
+                  icon = painterResource(R.drawable.download),
+                  title = { Text(stringResource(R.string.download_on_wifi_only)) },
+                  description = { Text(stringResource(R.string.download_on_wifi_only_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = downloadOnWifiOnly,
+                      onCheckedChange = onDownloadOnWifiOnlyChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (downloadOnWifiOnly) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onDownloadOnWifiOnlyChange(!downloadOnWifiOnly) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.auto_download_on_like)),
+                  icon = painterResource(R.drawable.download),
+                  title = { Text(stringResource(R.string.auto_download_on_like)) },
+                  description = { Text(stringResource(R.string.auto_download_on_like_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = autoDownloadOnLike,
+                      onCheckedChange = onAutoDownloadOnLikeChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (autoDownloadOnLike) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onAutoDownloadOnLikeChange(!autoDownloadOnLike) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.auto_download_on_listen)),
+                  icon = painterResource(R.drawable.download),
+                  title = { Text(stringResource(R.string.auto_download_on_listen)) },
+                  description = { Text(stringResource(R.string.auto_download_on_listen_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = autoDownloadOnListen,
+                      onCheckedChange = onAutoDownloadOnListenChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (autoDownloadOnListen) R.drawable.check else R.drawable.close
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize)
+                        )
+                      }
+                    )
+                  },
+                  onClick = { onAutoDownloadOnListenChange(!autoDownloadOnListen) }
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.auto_download_limit)),
+                  icon = painterResource(R.drawable.download),
+                  title = { Text(stringResource(R.string.auto_download_limit)) },
+                  description = {
+                    Text(
+                      if (autoDownloadLimit == 0) stringResource(R.string.auto_download_limit_unlimited)
+                      else pluralStringResource(R.plurals.auto_download_limit_songs, autoDownloadLimit, autoDownloadLimit)
+                    )
+                  },
+                  onClick = { showAutoDownloadLimitDialog = true }
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.export_desc)),
+                  icon = painterResource(R.drawable.file_export),
+                  title = { Text(stringResource(R.string.export_desc)) },
+                  description = { Text("Show 'Export as MP3' in menus") },
+                  trailingContent = {
+                    Switch(
+                      checked = enableExportAsMp3,
+                      onCheckedChange = onEnableExportAsMp3Change,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (enableExportAsMp3) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onEnableExportAsMp3Change(!enableExportAsMp3) },
+                ),
+              )
+            },
+        )
+      }
+
+      PlayerSettingsSection.QUEUE -> {
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.queue),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.persistent_queue)),
+                  icon = painterResource(R.drawable.queue_music),
+                  title = { Text(stringResource(R.string.persistent_queue)) },
+                  description = { Text(stringResource(R.string.persistent_queue_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = persistentQueue,
+                      onCheckedChange = onPersistentQueueChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (persistentQueue) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onPersistentQueueChange(!persistentQueue) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.auto_load_more)),
+                  icon = painterResource(R.drawable.playlist_add),
+                  title = { Text(stringResource(R.string.auto_load_more)) },
+                  description = { Text(stringResource(R.string.auto_load_more_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = autoLoadMore,
+                      onCheckedChange = onAutoLoadMoreChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (autoLoadMore) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onAutoLoadMoreChange(!autoLoadMore) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.enable_similar_content)),
+                  icon = painterResource(R.drawable.similar),
+                  title = { Text(stringResource(R.string.enable_similar_content)) },
+                  description = { Text(stringResource(R.string.similar_content_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = similarContentEnabled,
+                      onCheckedChange = similarContentEnabledChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (similarContentEnabled) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { similarContentEnabledChange(!similarContentEnabled) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted =
+                    (highlightKey == stringResource(R.string.prevent_duplicate_tracks_in_queue)),
+                  icon = painterResource(R.drawable.queue_music),
+                  title = { Text(stringResource(R.string.prevent_duplicate_tracks_in_queue)) },
+                  description = { Text(stringResource(R.string.prevent_duplicate_tracks_in_queue_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = preventDuplicateTracksInQueue,
+                      onCheckedChange = onPreventDuplicateTracksInQueueChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id =
+                                if (preventDuplicateTracksInQueue) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onPreventDuplicateTracksInQueueChange(!preventDuplicateTracksInQueue) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.auto_skip_next_on_error)),
+                  icon = painterResource(R.drawable.skip_next),
+                  title = { Text(stringResource(R.string.auto_skip_next_on_error)) },
+                  description = { Text(stringResource(R.string.auto_skip_next_on_error_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = autoSkipNextOnError,
+                      onCheckedChange = onAutoSkipNextOnErrorChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (autoSkipNextOnError) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onAutoSkipNextOnErrorChange(!autoSkipNextOnError) },
+                ),
+              )
+            },
+        )
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.shuffle),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.persistent_shuffle_title)),
+                  icon = painterResource(R.drawable.shuffle),
+                  title = { Text(stringResource(R.string.persistent_shuffle_title)) },
+                  description = { Text(stringResource(R.string.persistent_shuffle_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = persistentShuffleAcrossQueues,
+                      onCheckedChange = onPersistentShuffleAcrossQueuesChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id =
+                                if (persistentShuffleAcrossQueues) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onPersistentShuffleAcrossQueuesChange(!persistentShuffleAcrossQueues) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.remember_shuffle_and_repeat)),
+                  icon = painterResource(R.drawable.shuffle),
+                  title = { Text(stringResource(R.string.remember_shuffle_and_repeat)) },
+                  description = { Text(stringResource(R.string.remember_shuffle_and_repeat_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = rememberShuffleAndRepeat,
+                      onCheckedChange = onRememberShuffleAndRepeatChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (rememberShuffleAndRepeat) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onRememberShuffleAndRepeatChange(!rememberShuffleAndRepeat) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.shuffle_playlist_first)),
+                  icon = painterResource(R.drawable.shuffle),
+                  title = { Text(stringResource(R.string.shuffle_playlist_first)) },
+                  description = { Text(stringResource(R.string.shuffle_playlist_first_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = shufflePlaylistFirst,
+                      onCheckedChange = onShufflePlaylistFirstChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (shufflePlaylistFirst) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onShufflePlaylistFirstChange(!shufflePlaylistFirst) },
+                ),
+              )
+            },
+        )
+      }
+
+      PlayerSettingsSection.DEVICES -> {
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.player_group_connections),
+          items =
+            buildList {
+              if (BuildConfig.CAST_AVAILABLE) {
+                add(
+                  Material3SettingsItem(
+                    isHighlighted = (highlightKey == stringResource(R.string.google_cast)),
+                    icon = painterResource(R.drawable.cast),
+                    title = { Text(stringResource(R.string.google_cast)) },
+                    description = { Text(stringResource(R.string.google_cast_description)) },
+                    trailingContent = {
+                      Switch(
+                        checked = enableGoogleCast,
+                        onCheckedChange = onEnableGoogleCastChange,
+                        thumbContent = {
+                          Icon(
+                            painter =
+                              painterResource(
+                                id = if (enableGoogleCast) R.drawable.check else R.drawable.close,
+                              ),
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                          )
+                        },
+                      )
+                    },
+                    onClick = { onEnableGoogleCastChange(!enableGoogleCast) },
+                  ),
                 )
-              },
-              onClick = { onSeekExtraSeconds(!seekExtraSeconds) },
-            ),
-          )
-          add(
-            Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.echo_equalizer)),
-              icon = painterResource(R.drawable.echoequlizer),
-              title = { Text(stringResource(R.string.echo_equalizer)) },
-              description = { Text(stringResource(R.string.echo_equalizer_desc)) },
-              onClick = { navController.navigate("settings/equalizer") },
-            ),
-          )
-          add(
-            Material3SettingsItem(
-              icon = painterResource(R.drawable.graphic_eq),
-              title = { Text("Audio Lab & Signal Path") },
-              description = { Text("Progenitor studio reverb, Spatial 8D orbit, and live DSP signal path") },
-              onClick = { navController.navigate("settings/audio_lab") },
-            ),
-          )
-        },
-    )
+              }
+              add(
+                Material3SettingsItem(
+                  icon = painterResource(R.drawable.cast_tv),
+                  title = { Text("Echo Connect (LAN Sync)") },
+                  description = {
+                    Text(
+                      "Discover Echo Music Desktop on your Wi-Fi for playback handoff, remote control, and podcast sync",
+                    )
+                  },
+                  trailingContent = {
+                    Switch(
+                      checked = lanSyncEnabled,
+                      onCheckedChange = onLanSyncEnabledChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (lanSyncEnabled) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onLanSyncEnabledChange(!lanSyncEnabled) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.resume_on_bluetooth_connect)),
+                  icon = painterResource(R.drawable.bluetooth),
+                  title = { Text(stringResource(R.string.resume_on_bluetooth_connect)) },
+                  description = { Text(stringResource(R.string.resume_on_bluetooth_connect_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = resumeOnBluetoothConnect,
+                      onCheckedChange = onResumeOnBluetoothConnectChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (resumeOnBluetoothConnect) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onResumeOnBluetoothConnectChange(!resumeOnBluetoothConnect) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted =
+                    (highlightKey == stringResource(R.string.autoplay_on_automotive_connect)),
+                  icon = painterResource(R.drawable.auto_play),
+                  title = { Text(stringResource(R.string.autoplay_on_automotive_connect)) },
+                  description = { Text(stringResource(R.string.autoplay_on_automotive_connect_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = autoplayOnAutomotiveConnect,
+                      onCheckedChange = onAutoplayOnAutomotiveConnectChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id =
+                                if (autoplayOnAutomotiveConnect) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onAutoplayOnAutomotiveConnectChange(!autoplayOnAutomotiveConnect) },
+                ),
+              )
+            },
+        )
+        PlayerSettingsGroup(
+          scrollState = scrollState,
+          title = stringResource(R.string.player_group_behavior),
+          items =
+            buildList {
+              add(
+                Material3SettingsItem(
+                  isHighlighted = (highlightKey == stringResource(R.string.stop_music_on_task_clear)),
+                  icon = painterResource(R.drawable.clear_all),
+                  title = { Text(stringResource(R.string.stop_music_on_task_clear)) },
+                  description = { Text(stringResource(R.string.stop_music_on_task_clear_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = stopMusicOnTaskClear,
+                      onCheckedChange = onStopMusicOnTaskClearChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (stopMusicOnTaskClear) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onStopMusicOnTaskClearChange(!stopMusicOnTaskClear) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted =
+                    (highlightKey == stringResource(R.string.pause_music_when_media_is_muted)),
+                  icon = painterResource(R.drawable.volume_off_pause),
+                  title = { Text(stringResource(R.string.pause_music_when_media_is_muted)) },
+                  description = { Text(stringResource(R.string.pause_music_when_media_is_muted_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = pauseOnMute,
+                      onCheckedChange = onPauseOnMuteChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(id = if (pauseOnMute) R.drawable.check else R.drawable.close),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onPauseOnMuteChange(!pauseOnMute) },
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted =
+                    (highlightKey == stringResource(R.string.screen_off_volume_key_controls)),
+                  icon = painterResource(R.drawable.volume_up),
+                  title = { Text(stringResource(R.string.screen_off_volume_key_controls)) },
+                  description = { Text(stringResource(R.string.screen_off_volume_key_controls_desc)) },
+                  trailingContent = {
+                    Switch(
+                      checked = screenOffVolumeKeyControls,
+                      onCheckedChange = onScreenOffVolumeKeyControlsChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (screenOffVolumeKeyControls) R.drawable.check else R.drawable.close
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize)
+                        )
+                      }
+                    )
+                  },
+                  onClick = { onScreenOffVolumeKeyControlsChange(!screenOffVolumeKeyControls) }
+                ),
+              )
+              add(
+                Material3SettingsItem(
+                  isHighlighted =
+                    (highlightKey == stringResource(R.string.keep_screen_on_when_player_is_expanded)),
+                  icon = painterResource(R.drawable.screenshot),
+                  title = { Text(stringResource(R.string.keep_screen_on_when_player_is_expanded)) },
+                  description = {
+                    Text(stringResource(R.string.keep_screen_on_when_player_is_expanded_desc))
+                  },
+                  trailingContent = {
+                    Switch(
+                      checked = keepScreenOn,
+                      onCheckedChange = onKeepScreenOnChange,
+                      thumbContent = {
+                        Icon(
+                          painter =
+                            painterResource(
+                              id = if (keepScreenOn) R.drawable.check else R.drawable.close,
+                            ),
+                          contentDescription = null,
+                          modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                      },
+                    )
+                  },
+                  onClick = { onKeepScreenOnChange(!keepScreenOn) },
+                ),
+              )
+            },
+        )
+      }
+    }
 
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.queue),
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.persistent_queue)),
-            icon = painterResource(R.drawable.queue_music),
-            title = { Text(stringResource(R.string.persistent_queue)) },
-            description = { Text(stringResource(R.string.persistent_queue_desc)) },
-            trailingContent = {
-              Switch(
-                checked = persistentQueue,
-                onCheckedChange = onPersistentQueueChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (persistentQueue) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onPersistentQueueChange(!persistentQueue) },
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.auto_load_more)),
-            icon = painterResource(R.drawable.playlist_add),
-            title = { Text(stringResource(R.string.auto_load_more)) },
-            description = { Text(stringResource(R.string.auto_load_more_desc)) },
-            trailingContent = {
-              Switch(
-                checked = autoLoadMore,
-                onCheckedChange = onAutoLoadMoreChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (autoLoadMore) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onAutoLoadMoreChange(!autoLoadMore) },
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.auto_download_on_like)),
-            icon = painterResource(R.drawable.download),
-            title = { Text(stringResource(R.string.auto_download_on_like)) },
-            description = { Text(stringResource(R.string.auto_download_on_like_desc)) },
-            trailingContent = {
-              Switch(
-                checked = autoDownloadOnLike,
-                onCheckedChange = onAutoDownloadOnLikeChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (autoDownloadOnLike) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onAutoDownloadOnLikeChange(!autoDownloadOnLike) },
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.auto_download_on_listen)),
-            icon = painterResource(R.drawable.download),
-            title = { Text(stringResource(R.string.auto_download_on_listen)) },
-            description = { Text(stringResource(R.string.auto_download_on_listen_desc)) },
-            trailingContent = {
-              Switch(
-                checked = autoDownloadOnListen,
-                onCheckedChange = onAutoDownloadOnListenChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (autoDownloadOnListen) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onAutoDownloadOnListenChange(!autoDownloadOnListen) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.auto_download_limit)),
-            icon = painterResource(R.drawable.download),
-            title = { Text(stringResource(R.string.auto_download_limit)) },
-            description = {
-              Text(
-                if (autoDownloadLimit == 0) stringResource(R.string.auto_download_limit_unlimited)
-                else pluralStringResource(R.plurals.auto_download_limit_songs, autoDownloadLimit, autoDownloadLimit)
-              )
-            },
-            onClick = { showAutoDownloadLimitDialog = true }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.enable_similar_content)),
-            icon = painterResource(R.drawable.similar),
-            title = { Text(stringResource(R.string.enable_similar_content)) },
-            description = { Text(stringResource(R.string.similar_content_desc)) },
-            trailingContent = {
-              Switch(
-                checked = similarContentEnabled,
-                onCheckedChange = similarContentEnabledChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (similarContentEnabled) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { similarContentEnabledChange(!similarContentEnabled) },
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.persistent_shuffle_title)),
-            icon = painterResource(R.drawable.shuffle),
-            title = { Text(stringResource(R.string.persistent_shuffle_title)) },
-            description = { Text(stringResource(R.string.persistent_shuffle_desc)) },
-            trailingContent = {
-              Switch(
-                checked = persistentShuffleAcrossQueues,
-                onCheckedChange = onPersistentShuffleAcrossQueuesChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id =
-                          if (persistentShuffleAcrossQueues) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onPersistentShuffleAcrossQueuesChange(!persistentShuffleAcrossQueues) },
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.remember_shuffle_and_repeat)),
-            icon = painterResource(R.drawable.shuffle),
-            title = { Text(stringResource(R.string.remember_shuffle_and_repeat)) },
-            description = { Text(stringResource(R.string.remember_shuffle_and_repeat_desc)) },
-            trailingContent = {
-              Switch(
-                checked = rememberShuffleAndRepeat,
-                onCheckedChange = onRememberShuffleAndRepeatChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (rememberShuffleAndRepeat) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onRememberShuffleAndRepeatChange(!rememberShuffleAndRepeat) },
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.shuffle_playlist_first)),
-            icon = painterResource(R.drawable.shuffle),
-            title = { Text(stringResource(R.string.shuffle_playlist_first)) },
-            description = { Text(stringResource(R.string.shuffle_playlist_first_desc)) },
-            trailingContent = {
-              Switch(
-                checked = shufflePlaylistFirst,
-                onCheckedChange = onShufflePlaylistFirstChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (shufflePlaylistFirst) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onShufflePlaylistFirstChange(!shufflePlaylistFirst) },
-          ),
-          Material3SettingsItem(
-            isHighlighted =
-              (highlightKey == stringResource(R.string.prevent_duplicate_tracks_in_queue)),
-            icon = painterResource(R.drawable.queue_music),
-            title = { Text(stringResource(R.string.prevent_duplicate_tracks_in_queue)) },
-            description = { Text(stringResource(R.string.prevent_duplicate_tracks_in_queue_desc)) },
-            trailingContent = {
-              Switch(
-                checked = preventDuplicateTracksInQueue,
-                onCheckedChange = onPreventDuplicateTracksInQueueChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id =
-                          if (preventDuplicateTracksInQueue) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onPreventDuplicateTracksInQueueChange(!preventDuplicateTracksInQueue) },
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.auto_skip_next_on_error)),
-            icon = painterResource(R.drawable.skip_next),
-            title = { Text(stringResource(R.string.auto_skip_next_on_error)) },
-            description = { Text(stringResource(R.string.auto_skip_next_on_error_desc)) },
-            trailingContent = {
-              Switch(
-                checked = autoSkipNextOnError,
-                onCheckedChange = onAutoSkipNextOnErrorChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (autoSkipNextOnError) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onAutoSkipNextOnErrorChange(!autoSkipNextOnError) },
-          ),
-        ),
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Material3SettingsGroup(
-      scrollState = scrollState,
-      title = stringResource(R.string.misc),
-      items =
-        listOf(
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.stop_music_on_task_clear)),
-            icon = painterResource(R.drawable.clear_all),
-            title = { Text(stringResource(R.string.stop_music_on_task_clear)) },
-            description = { Text(stringResource(R.string.stop_music_on_task_clear_desc)) },
-            trailingContent = {
-              Switch(
-                checked = stopMusicOnTaskClear,
-                onCheckedChange = onStopMusicOnTaskClearChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (stopMusicOnTaskClear) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onStopMusicOnTaskClearChange(!stopMusicOnTaskClear) },
-          ),
-          Material3SettingsItem(
-            icon = painterResource(R.drawable.cast_tv),
-            title = { Text("Echo Connect (LAN Sync)") },
-            description = {
-              Text(
-                "Discover Echo Music Desktop on your Wi-Fi for playback handoff, remote control, and podcast sync",
-              )
-            },
-            trailingContent = {
-              Switch(
-                checked = lanSyncEnabled,
-                onCheckedChange = onLanSyncEnabledChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (lanSyncEnabled) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onLanSyncEnabledChange(!lanSyncEnabled) },
-          ),
-          Material3SettingsItem(
-            isHighlighted =
-              (highlightKey == stringResource(R.string.pause_music_when_media_is_muted)),
-            icon = painterResource(R.drawable.volume_off_pause),
-            title = { Text(stringResource(R.string.pause_music_when_media_is_muted)) },
-            description = { Text(stringResource(R.string.pause_music_when_media_is_muted_desc)) },
-            trailingContent = {
-              Switch(
-                checked = pauseOnMute,
-                onCheckedChange = onPauseOnMuteChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(id = if (pauseOnMute) R.drawable.check else R.drawable.close),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onPauseOnMuteChange(!pauseOnMute) },
-          ),
-          Material3SettingsItem(
-            isHighlighted =
-              (highlightKey == stringResource(R.string.screen_off_volume_key_controls)),
-            icon = painterResource(R.drawable.volume_up),
-            title = { Text(stringResource(R.string.screen_off_volume_key_controls)) },
-            description = { Text(stringResource(R.string.screen_off_volume_key_controls_desc)) },
-            trailingContent = {
-              Switch(
-                checked = screenOffVolumeKeyControls,
-                onCheckedChange = onScreenOffVolumeKeyControlsChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (screenOffVolumeKeyControls) R.drawable.check else R.drawable.close
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                  )
-                }
-              )
-            },
-            onClick = { onScreenOffVolumeKeyControlsChange(!screenOffVolumeKeyControls) }
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.resume_on_bluetooth_connect)),
-            icon = painterResource(R.drawable.bluetooth),
-            title = { Text(stringResource(R.string.resume_on_bluetooth_connect)) },
-            description = { Text(stringResource(R.string.resume_on_bluetooth_connect_desc)) },
-            trailingContent = {
-              Switch(
-                checked = resumeOnBluetoothConnect,
-                onCheckedChange = onResumeOnBluetoothConnectChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (resumeOnBluetoothConnect) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onResumeOnBluetoothConnectChange(!resumeOnBluetoothConnect) },
-          ),
-          Material3SettingsItem(
-            isHighlighted =
-              (highlightKey == stringResource(R.string.autoplay_on_automotive_connect)),
-            icon = painterResource(R.drawable.auto_play),
-            title = { Text(stringResource(R.string.autoplay_on_automotive_connect)) },
-            description = { Text(stringResource(R.string.autoplay_on_automotive_connect_desc)) },
-            trailingContent = {
-              Switch(
-                checked = autoplayOnAutomotiveConnect,
-                onCheckedChange = onAutoplayOnAutomotiveConnectChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id =
-                          if (autoplayOnAutomotiveConnect) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onAutoplayOnAutomotiveConnectChange(!autoplayOnAutomotiveConnect) },
-          ),
-          Material3SettingsItem(
-            isHighlighted =
-              (highlightKey == stringResource(R.string.keep_screen_on_when_player_is_expanded)),
-            icon = painterResource(R.drawable.screenshot),
-            title = { Text(stringResource(R.string.keep_screen_on_when_player_is_expanded)) },
-            description = {
-              Text(stringResource(R.string.keep_screen_on_when_player_is_expanded_desc))
-            },
-            trailingContent = {
-              Switch(
-                checked = keepScreenOn,
-                onCheckedChange = onKeepScreenOnChange,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (keepScreenOn) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onKeepScreenOnChange(!keepScreenOn) },
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.export_desc)),
-            icon = painterResource(R.drawable.file_export),
-            title = { Text(stringResource(R.string.export_desc)) },
-            description = { Text("Show 'Export as MP3' in menus") },
-            trailingContent = {
-              Switch(
-                checked = enableExportAsMp3,
-                onCheckedChange = onEnableExportAsMp3Change,
-                thumbContent = {
-                  Icon(
-                    painter =
-                      painterResource(
-                        id = if (enableExportAsMp3) R.drawable.check else R.drawable.close,
-                      ),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                  )
-                },
-              )
-            },
-            onClick = { onEnableExportAsMp3Change(!enableExportAsMp3) },
-          ),
-        ),
-    )
     Spacer(modifier = Modifier.height(16.dp))
 
     Spacer(
@@ -1712,11 +1864,97 @@ fun PlayerSettings(
   }
 
   TopAppBar(
-    title = { Text(stringResource(R.string.player_and_audio)) },
+    title = { Text(stringResource(section.titleRes)) },
     navigationIcon = {
       IconButton(onClick = navController::navigateUp, onLongClick = navController::backToMain) {
         Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
       }
     },
+  )
+}
+
+/** The pages that make up Player & audio settings. [HUB] is the landing page listing the others. */
+enum class PlayerSettingsSection(val id: String, @androidx.annotation.StringRes val titleRes: Int) {
+  HUB("", R.string.player_and_audio),
+  TRANSITIONS("transitions", R.string.player_section_transitions),
+  PLAYBACK("playback", R.string.player_section_playback),
+  SOUND("sound", R.string.player_section_sound),
+  QUALITY("quality", R.string.player_section_quality),
+  QUEUE("queue", R.string.player_section_queue),
+  DEVICES("devices", R.string.player_section_devices);
+
+  val route: String
+    get() = if (id.isEmpty()) "settings/player" else "settings/player/$id"
+
+  companion object {
+    fun fromId(id: String?): PlayerSettingsSection =
+      entries.firstOrNull { it.id.isNotEmpty() && it.id == id } ?: HUB
+  }
+}
+
+@Composable
+private fun PlayerSettingsGroup(
+  title: String,
+  scrollState: androidx.compose.foundation.ScrollState,
+  items: List<Material3SettingsItem>,
+) {
+  if (items.isEmpty()) return
+  Material3SettingsGroup(scrollState = scrollState, title = title, items = items)
+  Spacer(modifier = Modifier.height(16.dp))
+}
+
+@Composable
+private fun PlayerSettingsHub(
+  navController: NavController,
+  scrollState: androidx.compose.foundation.ScrollState,
+  transitionsSummary: String,
+  qualitySummary: String,
+) {
+  val soundSummary = stringResource(R.string.player_section_sound_desc)
+  val playbackSummary = stringResource(R.string.player_section_playback_desc)
+  val queueSummary = stringResource(R.string.player_section_queue_desc)
+  val devicesSummary = stringResource(R.string.player_section_devices_desc)
+
+  Material3SettingsGroup(
+    scrollState = scrollState,
+    items =
+      listOf(
+        Material3SettingsItem(
+          icon = painterResource(R.drawable.linear_scale),
+          title = { Text(stringResource(PlayerSettingsSection.TRANSITIONS.titleRes)) },
+          description = { Text(transitionsSummary) },
+          onClick = { navController.navigate(PlayerSettingsSection.TRANSITIONS.route) },
+        ),
+        Material3SettingsItem(
+          icon = painterResource(R.drawable.play),
+          title = { Text(stringResource(PlayerSettingsSection.PLAYBACK.titleRes)) },
+          description = { Text(playbackSummary) },
+          onClick = { navController.navigate(PlayerSettingsSection.PLAYBACK.route) },
+        ),
+        Material3SettingsItem(
+          icon = painterResource(R.drawable.volume_up),
+          title = { Text(stringResource(PlayerSettingsSection.SOUND.titleRes)) },
+          description = { Text(soundSummary) },
+          onClick = { navController.navigate(PlayerSettingsSection.SOUND.route) },
+        ),
+        Material3SettingsItem(
+          icon = painterResource(R.drawable.download),
+          title = { Text(stringResource(PlayerSettingsSection.QUALITY.titleRes)) },
+          description = { Text(qualitySummary) },
+          onClick = { navController.navigate(PlayerSettingsSection.QUALITY.route) },
+        ),
+        Material3SettingsItem(
+          icon = painterResource(R.drawable.queue_music),
+          title = { Text(stringResource(PlayerSettingsSection.QUEUE.titleRes)) },
+          description = { Text(queueSummary) },
+          onClick = { navController.navigate(PlayerSettingsSection.QUEUE.route) },
+        ),
+        Material3SettingsItem(
+          icon = painterResource(R.drawable.cast_tv),
+          title = { Text(stringResource(PlayerSettingsSection.DEVICES.titleRes)) },
+          description = { Text(devicesSummary) },
+          onClick = { navController.navigate(PlayerSettingsSection.DEVICES.route) },
+        ),
+      ),
   )
 }

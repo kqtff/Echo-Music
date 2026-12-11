@@ -276,62 +276,62 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.audio_normalization),
       stringResource(R.string.audio_normalization_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Sound & output",
+      "settings/player/sound",
     ),
     SearchableSetting(
       stringResource(R.string.varispeed),
       stringResource(R.string.varispeed_description),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Playback",
+      "settings/player/playback",
     ),
     SearchableSetting(
       stringResource(R.string.audio_offload),
       stringResource(R.string.audio_offload_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Sound & output",
+      "settings/player/sound",
     ),
     SearchableSetting(
       stringResource(R.string.audio_offload_disabled_by_crossfade),
       stringResource(R.string.audio_offload_disabled_by_crossfade_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Sound & output",
+      "settings/player/sound",
     ),
     SearchableSetting(
       stringResource(R.string.audio_quality),
       stringResource(R.string.audio_quality_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Quality & downloads",
+      "settings/player/quality",
     ),
     SearchableSetting(
       stringResource(R.string.auto_download_on_like),
       stringResource(R.string.auto_download_on_like_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Quality & downloads",
+      "settings/player/quality",
     ),
     SearchableSetting(
       stringResource(R.string.auto_download_on_listen),
       stringResource(R.string.auto_download_on_listen_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Quality & downloads",
+      "settings/player/quality",
     ),
     SearchableSetting(
       stringResource(R.string.auto_download_limit),
       null,
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Quality & downloads",
+      "settings/player/quality",
     ),
     SearchableSetting(
       stringResource(R.string.screen_off_volume_key_controls),
       stringResource(R.string.screen_off_volume_key_controls_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Devices & behavior",
+      "settings/player/devices",
     ),
     SearchableSetting(
       stringResource(R.string.auto_load_more),
       stringResource(R.string.auto_load_more_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Queue & shuffle",
+      "settings/player/queue",
     ),
     SearchableSetting(
       stringResource(R.string.auto_playlists),
@@ -342,8 +342,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.auto_skip_next_on_error),
       stringResource(R.string.auto_skip_next_on_error_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Queue & shuffle",
+      "settings/player/queue",
     ),
     SearchableSetting(
       stringResource(R.string.backup_restore),
@@ -498,38 +498,38 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.crossfade),
       stringResource(R.string.crossfade_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Crossfade & Automix",
+      "settings/player/transitions",
     ),
     SearchableSetting(
       stringResource(R.string.crossfade_beta_message),
       stringResource(R.string.crossfade_beta_message_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Crossfade & Automix",
+      "settings/player/transitions",
     ),
     SearchableSetting(
       stringResource(R.string.crossfade_beta_title),
       stringResource(R.string.crossfade_beta_title_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Crossfade & Automix",
+      "settings/player/transitions",
     ),
     SearchableSetting(
       stringResource(R.string.crossfade_duration),
       stringResource(R.string.crossfade_duration_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Crossfade & Automix",
+      "settings/player/transitions",
     ),
     SearchableSetting(
       stringResource(R.string.crossfade_gapless),
       stringResource(R.string.crossfade_gapless_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Crossfade & Automix",
+      "settings/player/transitions",
     ),
     SearchableSetting(
       stringResource(R.string.crossfade_manual_skip),
       stringResource(R.string.crossfade_manual_skip_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Crossfade & Automix",
+      "settings/player/transitions",
     ),
     SearchableSetting(
       stringResource(R.string.dark_theme_follow_system),
@@ -582,8 +582,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.download_quality_title),
       stringResource(R.string.download_quality_title_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Quality & downloads",
+      "settings/player/quality",
     ),
     SearchableSetting(
       stringResource(R.string.downloaded_songs),
@@ -594,8 +594,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.echo_equalizer),
       stringResource(R.string.echo_equalizer_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Sound & output",
+      "settings/player/sound",
     ),
     SearchableSetting(
       stringResource(R.string.echomusic_1),
@@ -642,8 +642,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.enable_similar_content),
       stringResource(R.string.enable_similar_content_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Queue & shuffle",
+      "settings/player/queue",
     ),
     SearchableSetting(
       stringResource(R.string.enable_swipe_thumbnail),
@@ -702,8 +702,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.google_cast),
       stringResource(R.string.google_cast_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Devices & behavior",
+      "settings/player/devices",
     ),
     SearchableSetting(
       stringResource(R.string.gradient),
@@ -750,8 +750,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.history_duration),
       stringResource(R.string.history_duration_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Playback",
+      "settings/player/playback",
     ),
     SearchableSetting(
       stringResource(R.string.home),
@@ -792,8 +792,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.keep_screen_on_when_player_is_expanded),
       stringResource(R.string.keep_screen_on_when_player_is_expanded_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Devices & behavior",
+      "settings/player/devices",
     ),
     SearchableSetting(
       stringResource(R.string.last_song_listened),
@@ -990,8 +990,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.pause_music_when_media_is_muted),
       stringResource(R.string.pause_music_when_media_is_muted_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Devices & behavior",
+      "settings/player/devices",
     ),
     SearchableSetting(
       stringResource(R.string.pause_search_history),
@@ -1002,14 +1002,14 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.persistent_queue),
       stringResource(R.string.persistent_queue_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Queue & shuffle",
+      "settings/player/queue",
     ),
     SearchableSetting(
       stringResource(R.string.persistent_shuffle_title),
       stringResource(R.string.persistent_shuffle_title_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Queue & shuffle",
+      "settings/player/queue",
     ),
     SearchableSetting(
       stringResource(R.string.player),
@@ -1057,8 +1057,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.prevent_duplicate_tracks_in_queue),
       stringResource(R.string.prevent_duplicate_tracks_in_queue_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Queue & shuffle",
+      "settings/player/queue",
     ),
     SearchableSetting(
       stringResource(R.string.primary_color_style),
@@ -1105,8 +1105,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.queue),
       stringResource(R.string.queue_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Queue & shuffle",
+      "settings/player/queue",
     ),
     SearchableSetting(
       stringResource(R.string.quick_picks),
@@ -1123,8 +1123,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.remember_shuffle_and_repeat),
       stringResource(R.string.remember_shuffle_and_repeat_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Queue & shuffle",
+      "settings/player/queue",
     ),
     SearchableSetting(
       stringResource(R.string.reset),
@@ -1147,8 +1147,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.resume_on_bluetooth_connect),
       stringResource(R.string.resume_on_bluetooth_connect_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Devices & behavior",
+      "settings/player/devices",
     ),
     SearchableSetting(
       stringResource(R.string.right),
@@ -1177,8 +1177,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.seek_seconds_addup),
       stringResource(R.string.seek_seconds_addup_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Playback",
+      "settings/player/playback",
     ),
     SearchableSetting(
       stringResource(R.string.sensitivity_percentage),
@@ -1249,20 +1249,20 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.shuffle_playlist_first),
       stringResource(R.string.shuffle_playlist_first_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Queue & shuffle",
+      "settings/player/queue",
     ),
     SearchableSetting(
       stringResource(R.string.skip_silence),
       stringResource(R.string.skip_silence_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Playback",
+      "settings/player/playback",
     ),
     SearchableSetting(
       stringResource(R.string.skip_silence_instant),
       stringResource(R.string.skip_silence_instant_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Playback",
+      "settings/player/playback",
     ),
     SearchableSetting(
       stringResource(R.string.slide),
@@ -1309,8 +1309,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.stop_music_on_task_clear),
       stringResource(R.string.stop_music_on_task_clear_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Devices & behavior",
+      "settings/player/devices",
     ),
     SearchableSetting(
       stringResource(R.string.storage),
@@ -1646,14 +1646,14 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.automix),
       stringResource(R.string.automix_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Crossfade & Automix",
+      "settings/player/transitions",
     ),
     SearchableSetting(
       stringResource(R.string.automix_debug),
       stringResource(R.string.automix_debug_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Crossfade & Automix",
+      "settings/player/transitions",
     ),
     SearchableSetting(
       stringResource(R.string.enable_haptics),
@@ -1749,32 +1749,32 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.audio_offload_description),
       null,
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Sound & output",
+      "settings/player/sound",
     ),
     SearchableSetting(
       stringResource(R.string.export_desc),
       null,
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Quality & downloads",
+      "settings/player/quality",
     ),
     SearchableSetting(
       stringResource(R.string.google_cast_description),
       null,
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Devices & behavior",
+      "settings/player/devices",
     ),
     SearchableSetting(
       stringResource(R.string.persistent_shuffle_desc),
       null,
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Queue & shuffle",
+      "settings/player/queue",
     ),
     SearchableSetting(
       stringResource(R.string.seek_seconds_addup_description),
       null,
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Playback",
+      "settings/player/playback",
     ),
     SearchableSetting(
       stringResource(R.string.show_comment_button_description),
@@ -1785,8 +1785,8 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.similar_content_desc),
       null,
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Queue & shuffle",
+      "settings/player/queue",
     ),
     SearchableSetting(
       stringResource(R.string.token_adv_login_description),
@@ -1925,26 +1925,26 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     SearchableSetting(
       stringResource(R.string.show_seek_buttons),
       stringResource(R.string.show_seek_buttons_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Playback",
+      "settings/player/playback",
     ),
     SearchableSetting(
       stringResource(R.string.download_on_wifi_only),
       stringResource(R.string.download_on_wifi_only_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Quality & downloads",
+      "settings/player/quality",
     ),
     SearchableSetting(
       stringResource(R.string.audio_loudness_preset),
       null,
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Sound & output",
+      "settings/player/sound",
     ),
     SearchableSetting(
       stringResource(R.string.spatial_audio),
       stringResource(R.string.spatial_audio_desc),
-      "Player and audio",
-      "settings/player",
+      "Player and audio › Sound & output",
+      "settings/player/sound",
     ),
     SearchableSetting(
       "Fetch faster lyrics",
