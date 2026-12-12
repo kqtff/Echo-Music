@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Player & audio settings: sub-pages -->
+    <string name="player_section_transitions">Crossfade &amp; Automix</string>
+    <string name="player_section_playback">Playback</string>
+    <string name="player_section_playback_desc">Seek buttons, skip silence, speed, preloading</string>
+    <string name="player_section_sound">Sound &amp; output</string>
+    <string name="player_section_sound_desc">Normalization, spatial audio, equalizer, USB DAC</string>
+    <string name="player_section_quality">Quality &amp; downloads</string>
+    <string name="player_section_queue">Queue &amp; shuffle</string>
+    <string name="player_section_queue_desc">Saved queue, auto-load, shuffle behavior</string>
+    <string name="player_section_devices">Devices &amp; behavior</string>
+    <string name="player_section_devices_desc">Cast, Echo Connect, Bluetooth, background and screen behavior</string>
+
+    <!-- Group titles -->
+    <string name="player_group_crossfade">Crossfade</string>
+    <string name="player_group_automix">Automix &amp; Crossmix</string>
+    <string name="player_group_controls">Controls</string>
+    <string name="player_group_listening">While listening</string>
+    <string name="player_group_preloading">Preloading</string>
+    <string name="player_group_sound">Sound</string>
+    <string name="player_group_tools">Tools</string>
+    <string name="player_group_data_saver">Data saver</string>
+    <string name="player_group_streaming">Streaming quality</string>
+    <string name="player_group_downloads">Downloads</string>
+    <string name="player_group_connections">Connections</string>
+    <string name="player_group_behavior">Behavior</string>
+
+    <!-- Live summaries shown on the landing page -->
+    <string name="player_summary_off">Off</string>
+    <string name="player_summary_crossfade">Crossfade · %1$d s</string>
+    <string name="player_summary_automix">Automix on</string>
+    <string name="player_summary_data_saver">Data saver on</string>
+    <string name="player_summary_quality">Wi-Fi: %1$s · Mobile: %2$s</string>
+</resources>
