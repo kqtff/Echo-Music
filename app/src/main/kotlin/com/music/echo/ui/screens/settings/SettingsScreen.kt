@@ -27,6 +27,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -37,19 +38,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.music.innertube.utils.parseCookieString
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
+import echo.music.iad1tya.constants.AccountEmailKey
+import echo.music.iad1tya.constants.AccountNameKey
+import echo.music.iad1tya.constants.InnerTubeCookieKey
 import echo.music.iad1tya.echomusic.updater.getUpdateAvailableState
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.screens.Screens
 import echo.music.iad1tya.ui.utils.backToMain
+import echo.music.iad1tya.utils.rememberPreference
 
 private enum class SettingsCategory(val label: String) {
   ALL("All"),
   AUDIO("Audio & DSP"),
-  ACCOUNT("Account & Sync"),
+  ACCOUNT("Account"),
   PERSONALIZE("Personalize"),
   LIBRARY("Library"),
   SYSTEM("System"),
@@ -102,14 +108,24 @@ fun SettingsScreen(
   fun matches(vararg terms: String): Boolean =
     searchLower.isBlank() || terms.any { it.lowercase().contains(searchLower) }
 
+  val (innerTubeCookie) = rememberPreference(InnerTubeCookieKey, "")
+  val (accountName) = rememberPreference(AccountNameKey, "")
+  val (accountEmail) = rememberPreference(AccountEmailKey, "")
+  val isLoggedIn =
+    remember(innerTubeCookie) {
+      innerTubeCookie.isNotEmpty() && "SAPISID" in parseCookieString(innerTubeCookie)
+    }
+
   val accountItems = buildList {
     if (matches(accountText, accountDesc)) {
       add(
         Material3SettingsItem(
           isHighlighted = (highlightKey == accountText),
           icon = painterResource(R.drawable.account),
-          title = { Text(accountText) },
-          description = { Text(accountDesc) },
+          title = { Text(if (isLoggedIn) accountName.ifEmpty { accountText } else accountText) },
+          description = {
+            Text(if (isLoggedIn) accountEmail.ifEmpty { accountDesc } else accountDesc)
+          },
           onClick = { navController.navigate("settings/account") },
         ),
       )
@@ -125,6 +141,11 @@ fun SettingsScreen(
         ),
       )
     }
+  }
+
+  // Reachable elsewhere (Stats, the profile menu, the top bar, the Account page), so they only
+  // show up here when searching.
+  val searchOnlyItems = buildList {
     if (matches(listenTogetherText, listenTogetherDesc)) {
       add(
         Material3SettingsItem(
@@ -133,16 +154,6 @@ fun SettingsScreen(
           title = { Text(listenTogetherText) },
           description = { Text(listenTogetherDesc) },
           onClick = { navController.navigate(Screens.ListenTogether.route) },
-        ),
-      )
-    }
-    if (matches("listening summary", "history", "stats")) {
-      add(
-        Material3SettingsItem(
-          icon = painterResource(R.drawable.history),
-          title = { Text(stringResource(R.string.listening_summary)) },
-          description = { Text(stringResource(R.string.listening_summary_desc)) },
-          onClick = { navController.navigate("settings/listening_summary") },
         ),
       )
     }
@@ -249,6 +260,16 @@ fun SettingsScreen(
   }
 
   val libraryItems = buildList {
+    if (matches("listening summary", "history", "stats")) {
+      add(
+        Material3SettingsItem(
+          icon = painterResource(R.drawable.history),
+          title = { Text(stringResource(R.string.listening_summary)) },
+          description = { Text(stringResource(R.string.listening_summary_desc)) },
+          onClick = { navController.navigate("settings/listening_summary") },
+        ),
+      )
+    }
     if (matches(contentText, contentDesc, "language", "country", "lyrics")) {
       add(
         Material3SettingsItem(
@@ -364,7 +385,8 @@ fun SettingsScreen(
     }
   }
 
-  val allTopLevelItems = accountItems + audioItems + personalizeItems + libraryItems + systemItems
+  val allTopLevelItems =
+    accountItems + searchOnlyItems + audioItems + personalizeItems + libraryItems + systemItems
 
   val scrollState = rememberScrollState()
   Column(
@@ -479,6 +501,17 @@ fun SettingsScreen(
       }
     } else {
       if (
+        (selectedCategory == SettingsCategory.ALL || selectedCategory == SettingsCategory.ACCOUNT) &&
+          accountItems.isNotEmpty()
+      ) {
+        Material3SettingsGroup(
+          scrollState = scrollState,
+          items = accountItems,
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+      }
+
+      if (
         (selectedCategory == SettingsCategory.ALL || selectedCategory == SettingsCategory.AUDIO) &&
           audioItems.isNotEmpty()
       ) {
@@ -486,18 +519,6 @@ fun SettingsScreen(
           title = "Audio & Playback",
           scrollState = scrollState,
           items = audioItems,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-      }
-
-      if (
-        (selectedCategory == SettingsCategory.ALL || selectedCategory == SettingsCategory.ACCOUNT) &&
-          accountItems.isNotEmpty()
-      ) {
-        Material3SettingsGroup(
-          title = "Account & Sync",
-          scrollState = scrollState,
-          items = accountItems,
         )
         Spacer(modifier = Modifier.height(16.dp))
       }
