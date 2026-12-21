@@ -83,6 +83,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -149,6 +150,7 @@ import echo.music.iad1tya.constants.DisableScreenshotKey
 import echo.music.iad1tya.constants.EnableHighRefreshRateKey
 import echo.music.iad1tya.constants.FloatingToolbarBottomPadding
 import echo.music.iad1tya.constants.FloatingToolbarHorizontalPadding
+import echo.music.iad1tya.constants.IsLiquidGlassThemeKey
 import echo.music.iad1tya.constants.IsMonochromeThemeKey
 import echo.music.iad1tya.constants.LastAiRecommendationUpdateDayKey
 import echo.music.iad1tya.constants.LiquidGlassBlurRadiusKey
@@ -223,6 +225,7 @@ import echo.music.iad1tya.ui.theme.echomusicTheme
 import echo.music.iad1tya.ui.theme.extractThemeColor
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
+import echo.music.iad1tya.ui.theme.rememberLiquidGlassAmbient
 import echo.music.iad1tya.ui.utils.appBarScrollBehavior
 import echo.music.iad1tya.ui.utils.resetHeightOffset
 import echo.music.iad1tya.utils.SyncUtils
@@ -708,9 +711,12 @@ class MainActivity : ComponentActivity() {
 
     val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
     val isNothingTheme by rememberPreference(IsNothingThemeKey, defaultValue = false)
+    val isLiquidGlassThemeEnabled by rememberPreference(IsLiquidGlassThemeKey, defaultValue = false)
+    // Nothing wins if both flags were ever set; the theme picker keeps them exclusive.
+    val isLiquidGlassTheme = isLiquidGlassThemeEnabled && !isNothingTheme
     val pureBlack =
-      remember(pureBlackEnabled, useDarkTheme, isNothingTheme) {
-        (pureBlackEnabled || isNothingTheme) && useDarkTheme
+      remember(pureBlackEnabled, useDarkTheme, isNothingTheme, isLiquidGlassTheme) {
+        (pureBlackEnabled || isNothingTheme) && useDarkTheme && !isLiquidGlassTheme
       }
     val isMonochrome by rememberPreference(IsMonochromeThemeKey, defaultValue = false)
 
@@ -775,9 +781,11 @@ class MainActivity : ComponentActivity() {
       pureBlack = pureBlack,
       isMonochrome = isMonochrome,
       isNothingTheme = isNothingTheme,
+      isLiquidGlassTheme = isLiquidGlassTheme,
       themeColor = themeColor,
     ) {
       val hapticHelper = rememberHapticHelper()
+      val liquidGlassAmbient = rememberLiquidGlassAmbient()
 
       if (showUpdateDialog) {
         echo.music.iad1tya.echomusic.component.UpdateAvailableDialog(
@@ -805,11 +813,17 @@ class MainActivity : ComponentActivity() {
       BoxWithConstraints(
         modifier =
           Modifier.fillMaxSize()
-            .background(
-              when {
-                isNothingTheme -> nothingTokens.canvas
-                pureBlack -> Color.Black
-                else -> MaterialTheme.colorScheme.surface
+            .then(
+              if (isLiquidGlassTheme) {
+                Modifier.drawBehind { with(liquidGlassAmbient) { drawAmbient() } }
+              } else {
+                Modifier.background(
+                  when {
+                    isNothingTheme -> nothingTokens.canvas
+                    pureBlack -> Color.Black
+                    else -> MaterialTheme.colorScheme.surface
+                  },
+                )
               },
             )
             .pointerInput(hapticHelper) {
@@ -1235,6 +1249,7 @@ class MainActivity : ComponentActivity() {
           when {
             isNothingTheme -> nothingTokens.canvas
             pureBlack -> Color.Black
+            isLiquidGlassTheme -> MaterialTheme.colorScheme.surface
             else -> MaterialTheme.colorScheme.surfaceContainer
           }
 
@@ -1267,6 +1282,7 @@ class MainActivity : ComponentActivity() {
         val glassEffectConfig =
           remember(
             isNothingTheme,
+            isLiquidGlassTheme,
             liquidGlassGlobalEnabled,
             useFloatingNavBar,
             liquidGlassVibrancy,
@@ -1288,6 +1304,31 @@ class MainActivity : ComponentActivity() {
                 playerEnabled = false,
                 miniPlayerEnabled = false,
                 navBarEnabled = false,
+              )
+            } else if (isLiquidGlassTheme) {
+              // The Liquid Glass theme turns every glass surface on and adds its effects, but
+              // keeps the user's look settings from Settings → Appearance → Liquid glass.
+              GlassEffectConfig(
+                globalEnabled = true,
+                vibrancy = liquidGlassVibrancy,
+                blurRadius = liquidGlassBlurRadius,
+                lensHeight = liquidGlassLensHeight,
+                lensAmount = liquidGlassLensAmount,
+                chromaticAberration = liquidGlassChromaticAberration,
+                depthEffect = liquidGlassDepthEffect,
+                surfaceTintColor =
+                  if (liquidGlassSurfaceTintColorInt == 0) Color.Unspecified
+                  else Color(liquidGlassSurfaceTintColorInt),
+                surfaceOpacity = liquidGlassSurfaceOpacity,
+                textColor =
+                  if (liquidGlassTextColorInt == 0) Color.Unspecified
+                  else Color(liquidGlassTextColorInt),
+                playerEnabled = true,
+                miniPlayerEnabled = true,
+                navBarEnabled = true,
+                tiltHighlight = true,
+                pressEffect = true,
+                adaptiveTint = true,
               )
             } else {
               GlassEffectConfig(
@@ -1313,9 +1354,16 @@ class MainActivity : ComponentActivity() {
           }
 
         val appBackdrop = rememberLayerBackdrop {
-          drawRect(baseBg)
+          if (isLiquidGlassTheme) {
+            with(liquidGlassAmbient) { drawAmbient() }
+          } else {
+            drawRect(baseBg)
+          }
           drawContent()
         }
+        val useGlassTopBar = isLiquidGlassTheme && isGlassSupported()
+        val glassLight = rememberGlassLight(enabled = isLiquidGlassTheme)
+        val glassLuminanceMap = rememberGlassLuminanceMap(appBackdrop, enabled = useGlassTopBar)
 
         val ringtoneViewModel: RingtoneViewModel = viewModel()
         val ringtoneUiState by ringtoneViewModel.uiState.collectAsState()
@@ -1355,6 +1403,8 @@ class MainActivity : ComponentActivity() {
           LocalHapticFeedback provides customHapticFeedback,
           LocalGlassEffectConfig provides glassEffectConfig,
           LocalAppBackdrop provides appBackdrop,
+          LocalGlassLight provides glassLight,
+          LocalGlassLuminanceMap provides glassLuminanceMap,
           LocalRingtoneViewModel provides ringtoneViewModel,
           LocalDatabase provides database,
           LocalContentColor provides
@@ -1515,25 +1565,44 @@ class MainActivity : ComponentActivity() {
                     colors =
                       TopAppBarDefaults.topAppBarColors(
                         containerColor =
-                          if (isNothingTheme) nothingTokens.canvas
-                          else MaterialTheme.colorScheme.surface,
+                          when {
+                            isNothingTheme -> nothingTokens.canvas
+                            useGlassTopBar -> Color.Transparent
+                            else -> MaterialTheme.colorScheme.surface
+                          },
                         scrolledContainerColor =
-                          if (isNothingTheme) nothingTokens.canvas
-                          else MaterialTheme.colorScheme.surfaceContainer,
+                          when {
+                            isNothingTheme -> nothingTokens.canvas
+                            useGlassTopBar -> Color.Transparent
+                            else -> MaterialTheme.colorScheme.surfaceContainer
+                          },
                         titleContentColor = MaterialTheme.colorScheme.onSurface,
                         actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                       ),
                     windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top),
                     modifier =
-                      Modifier.windowInsetsPadding(
-                        if (showRail) {
-                          WindowInsets(left = NavigationBarHeight)
-                            .add(cutoutInsets.only(WindowInsetsSides.Start))
-                        } else {
-                          cutoutInsets.only(WindowInsetsSides.Start + WindowInsetsSides.End)
-                        },
-                      ),
+                      Modifier.then(
+                          if (useGlassTopBar) {
+                            // A full-width bar: frosted only, no lens or rim, with a heavier blur
+                            // so titles stay readable over busy content.
+                            Modifier.liquidGlass(
+                              config = glassEffectConfig,
+                              applyEdgeEffects = false,
+                              blurRadiusDp = glassEffectConfig.blurRadius * TOP_BAR_BLUR_MULTIPLIER,
+                            )
+                          } else {
+                            Modifier
+                          },
+                        )
+                        .windowInsetsPadding(
+                          if (showRail) {
+                            WindowInsets(left = NavigationBarHeight)
+                              .add(cutoutInsets.only(WindowInsetsSides.Start))
+                          } else {
+                            cutoutInsets.only(WindowInsetsSides.Start + WindowInsetsSides.End)
+                          },
+                        ),
                   )
                 }
               }
@@ -1735,7 +1804,7 @@ class MainActivity : ComponentActivity() {
                                 0f
                               else 1f
                           }
-                          .background(baseBg),
+                          .background(if (isLiquidGlassTheme) Color.Transparent else baseBg),
                     )
                   }
                 }
@@ -1781,7 +1850,7 @@ class MainActivity : ComponentActivity() {
                             0f
                           else 1f
                       }
-                      .background(baseBg),
+                      .background(if (isLiquidGlassTheme) Color.Transparent else baseBg),
                 )
               }
             },

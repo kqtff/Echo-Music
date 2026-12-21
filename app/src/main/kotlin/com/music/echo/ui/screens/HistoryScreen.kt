@@ -237,7 +237,7 @@ fun HistoryScreen(
           stickyHeader {
             NavigationTitle(
               title = section.title,
-              modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background),
+              modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface),
             )
           }
 

@@ -265,14 +265,14 @@ fun UpdateScreen(navController: NavHostController) {
         scrollBehavior = scrollBehavior,
         colors =
           TopAppBarDefaults.largeTopAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            scrolledContainerColor = MaterialTheme.colorScheme.background,
+            containerColor = MaterialTheme.colorScheme.surface,
+            scrolledContainerColor = MaterialTheme.colorScheme.surface,
             titleContentColor = MaterialTheme.colorScheme.onBackground,
           ),
       )
     },
     bottomBar = {
-      Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
+      Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
         Column(
           modifier =
             Modifier.fillMaxWidth()

@@ -238,6 +238,7 @@ import echo.music.iad1tya.ui.component.PlayerSliderTrack
 import echo.music.iad1tya.ui.component.ResizableIconButton
 import echo.music.iad1tya.ui.component.SquigglySlider
 import echo.music.iad1tya.ui.component.WavySlider
+import echo.music.iad1tya.ui.component.glassPanel
 import echo.music.iad1tya.ui.component.rememberBottomSheetState
 import echo.music.iad1tya.ui.menu.OldPlayerMenu
 import echo.music.iad1tya.ui.menu.PlayerMenu
@@ -247,6 +248,7 @@ import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.PlayerColorExtractor
 import echo.music.iad1tya.ui.theme.PlayerSliderColors
+import echo.music.iad1tya.ui.theme.isLiquidGlassTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.ShowMediaInfo
@@ -358,6 +360,7 @@ fun BottomSheetPlayer(
   val isLocalMedia = mediaMetadata?.id?.isLocalMediaId() == true
 
   val isNothing = MaterialTheme.isNothingTheme
+  val isGlassTheme = MaterialTheme.isLiquidGlassTheme
   val nothingTokens = MaterialTheme.nothing
   val playerBackgroundPref by
     rememberEnumPreference(
@@ -3239,6 +3242,19 @@ fun BottomSheetPlayer(
             val seekButtonSquircle = if (isNothing) CircleShape else RoundedCornerShape(15.dp)
             val nothingSideBorder =
               if (isNothing) Modifier.border(1.dp, nothingTokens.border, CircleShape) else Modifier
+            // Liquid Glass theme: a light rim on the translucent transport buttons.
+            val glassMainRim =
+              if (isGlassTheme) {
+                Modifier.glassPanel(shape = mainButtonSquircle, tint = Color.Transparent)
+              } else {
+                Modifier
+              }
+            val glassSeekRim =
+              if (isGlassTheme) {
+                Modifier.glassPanel(shape = seekButtonSquircle, tint = Color.Transparent)
+              } else {
+                Modifier
+              }
 
             Row(
               horizontalArrangement =
@@ -3262,10 +3278,13 @@ fun BottomSheetPlayer(
                     contentColor = sideButtonContentColor,
                   ),
                 modifier =
-                  Modifier.size(sideTransportSize).then(nothingSideBorder).graphicsLayer {
-                    scaleX = backButtonScale
-                    scaleY = backButtonScale
-                  },
+                  Modifier.size(sideTransportSize)
+                    .then(nothingSideBorder)
+                    .graphicsLayer {
+                      scaleX = backButtonScale
+                      scaleY = backButtonScale
+                    }
+                    .then(glassMainRim),
               ) {
                 Icon(
                   painter = painterResource(R.drawable.skip_previous),
@@ -3286,10 +3305,13 @@ fun BottomSheetPlayer(
                       contentColor = sideButtonContentColor,
                     ),
                   modifier =
-                    Modifier.size(48.dp).then(nothingSideBorder).graphicsLayer {
-                      scaleX = seekBackScale
-                      scaleY = seekBackScale
-                    },
+                    Modifier.size(48.dp)
+                      .then(nothingSideBorder)
+                      .graphicsLayer {
+                        scaleX = seekBackScale
+                        scaleY = seekBackScale
+                      }
+                      .then(glassSeekRim),
                 ) {
                   Icon(
                     painter = painterResource(R.drawable.ic_replay_10),
@@ -3402,10 +3424,13 @@ fun BottomSheetPlayer(
                       contentColor = sideButtonContentColor,
                     ),
                   modifier =
-                    Modifier.size(48.dp).then(nothingSideBorder).graphicsLayer {
-                      scaleX = seekForwardScale
-                      scaleY = seekForwardScale
-                    },
+                    Modifier.size(48.dp)
+                      .then(nothingSideBorder)
+                      .graphicsLayer {
+                        scaleX = seekForwardScale
+                        scaleY = seekForwardScale
+                      }
+                      .then(glassSeekRim),
                 ) {
                   Icon(
                     painter = painterResource(R.drawable.ic_forward_10),
@@ -3428,10 +3453,13 @@ fun BottomSheetPlayer(
                     contentColor = sideButtonContentColor,
                   ),
                 modifier =
-                  Modifier.size(sideTransportSize).then(nothingSideBorder).graphicsLayer {
-                    scaleX = nextButtonScale
-                    scaleY = nextButtonScale
-                  },
+                  Modifier.size(sideTransportSize)
+                    .then(nothingSideBorder)
+                    .graphicsLayer {
+                      scaleX = nextButtonScale
+                      scaleY = nextButtonScale
+                    }
+                    .then(glassMainRim),
               ) {
                 Icon(
                   painter = painterResource(R.drawable.skip_next),

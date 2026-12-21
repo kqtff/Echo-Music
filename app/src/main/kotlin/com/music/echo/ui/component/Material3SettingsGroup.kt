@@ -28,10 +28,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import echo.music.iad1tya.ui.theme.isLiquidGlassTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.scrollToOnHighlight
@@ -44,6 +46,7 @@ fun Material3SettingsGroup(
   items: List<Material3SettingsItem>,
 ) {
   val isNothing = MaterialTheme.isNothingTheme
+  val isGlass = MaterialTheme.isLiquidGlassTheme
   val tokens = MaterialTheme.nothing
   Column(modifier = Modifier.fillMaxWidth()) {
     title?.let {
@@ -120,13 +123,34 @@ fun Material3SettingsGroup(
             }
 
           Card(
-            modifier = Modifier.fillMaxWidth().animateContentSize(),
+            modifier =
+              Modifier.fillMaxWidth()
+                .then(
+                  if (isGlass) {
+                    Modifier.glassPanel(
+                      shape = shape,
+                      interactive = item.onClick != null,
+                      tint =
+                        if (item.isHighlighted) {
+                          MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                        } else {
+                          Color.Unspecified
+                        },
+                    )
+                  } else {
+                    Modifier
+                  },
+                )
+                .animateContentSize(),
             shape = shape,
             colors =
               CardDefaults.cardColors(
                 containerColor =
-                  if (item.isHighlighted) MaterialTheme.colorScheme.surfaceVariant
-                  else MaterialTheme.colorScheme.surfaceContainerHigh,
+                  when {
+                    isGlass -> Color.Transparent
+                    item.isHighlighted -> MaterialTheme.colorScheme.surfaceVariant
+                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                  },
               ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
           ) {

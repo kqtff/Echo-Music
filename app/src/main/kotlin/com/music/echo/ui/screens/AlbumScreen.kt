@@ -280,7 +280,7 @@ fun AlbumScreen(
                         brush =
                           Brush.verticalGradient(
                             colors =
-                              listOf(Color.Transparent, MaterialTheme.colorScheme.background),
+                              listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
                           ),
                       ),
                 )

@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import echo.music.iad1tya.ui.component.backdrop.Backdrop
@@ -20,6 +21,7 @@ import echo.music.iad1tya.ui.component.backdrop.effects.blur
 import echo.music.iad1tya.ui.component.backdrop.effects.colorControls
 import echo.music.iad1tya.ui.component.backdrop.effects.lens
 import echo.music.iad1tya.ui.component.backdrop.highlight.Highlight
+import echo.music.iad1tya.ui.component.backdrop.highlight.HighlightStyle
 import echo.music.iad1tya.ui.component.backdrop.shadow.Shadow
 
 /**
@@ -45,6 +47,15 @@ data class GlassEffectConfig(
   val playerEnabled: Boolean = true,
   val miniPlayerEnabled: Boolean = true,
   val navBarEnabled: Boolean = true,
+  /** Liquid Glass theme: the rim highlight follows the tilt light from [LocalGlassLight]. */
+  val tiltHighlight: Boolean = false,
+  /** Liquid Glass theme: the glass refracts more and lights up under a finger. */
+  val pressEffect: Boolean = false,
+  /**
+   * Liquid Glass theme: the tint follows the content behind the glass, from
+   * [LocalGlassLuminanceMap]. Ignored when the user picked a tint color.
+   */
+  val adaptiveTint: Boolean = false,
 ) {
   /**
    * Whether the glass effect should be rendered for [component], taking the master switch and the
@@ -78,6 +89,12 @@ internal const val LENS_MAX_DP = 48f
  * liquid glass.
  */
 internal const val PLAYER_BLUR_MULTIPLIER = 4f
+
+/**
+ * The Liquid Glass theme's main top bar spans the full width over scrolling content, so it is
+ * frosted more heavily than the pills to keep titles readable.
+ */
+internal const val TOP_BAR_BLUR_MULTIPLIER = 2.5f
 
 /** Lowest resolution fraction glass surfaces are rendered at (heavy blur hides it). */
 internal const val MIN_GLASS_RESOLUTION_SCALE = 0.33f
@@ -127,6 +144,11 @@ val LocalAppBackdrop = staticCompositionLocalOf<Backdrop> { error("No AppBackdro
  *
  * [shape] is restricted to [CornerBasedShape] because the backdrop lens effect throws
  * [UnsupportedOperationException] for any other shape type.
+ *
+ * The Liquid Glass theme turns on three more behaviors through [config]: the rim highlight follows
+ * the phone's tilt ([GlassEffectConfig.tiltHighlight]), the glass refracts more and lights up under
+ * a finger ([GlassEffectConfig.pressEffect], only with [applyEdgeEffects]), and the tint thickens
+ * over content that would make text hard to read ([GlassEffectConfig.adaptiveTint]).
  */
 @Composable
 fun Modifier.liquidGlass(
@@ -155,8 +177,46 @@ fun Modifier.liquidGlass(
     } else {
       Color(0xFF121212)
     }
+  val darkGlass = surfaceTintColor.luminance() < 0.5f
 
-  return drawBackdrop(
+  val light = if (config.tiltHighlight) LocalGlassLight.current else null
+  val press = if (config.pressEffect && applyEdgeEffects) rememberGlassPress() else null
+  val luminanceMap =
+    if (config.adaptiveTint && !config.surfaceTintColor.isSpecified) {
+      LocalGlassLuminanceMap.current
+    } else {
+      null
+    }
+  val adaptiveTint =
+    if (luminanceMap != null) {
+      rememberAdaptiveGlassTint(luminanceMap, config.surfaceOpacity, darkGlass)
+    } else {
+      null
+    }
+  val glowColor = pressGlowColor(darkGlass)
+
+  val highlight: (() -> Highlight?)? =
+    when {
+      !applyEdgeEffects -> null
+      light != null -> {
+        { Highlight(style = HighlightStyle.Default(angle = light.angleDegrees)) }
+      }
+      else -> {
+        { Highlight.Default }
+      }
+    }
+
+  val interactive =
+    this.then(if (press != null) Modifier.glassPressInput(press) else Modifier)
+      .then(
+        if (adaptiveTint != null) {
+          Modifier.onGloballyPositioned { adaptiveTint.coordinates = it }
+        } else {
+          Modifier
+        }
+      )
+
+  return interactive.drawBackdrop(
     backdrop = backdrop,
     shape = { shape },
     effects = {
@@ -171,24 +231,30 @@ fun Modifier.liquidGlass(
           Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
           (lensHeightPx > 0f || lensAmountPx > 0f)
       ) {
+        val boost =
+          if (press != null) 1f + PRESS_LENS_BOOST * press.progress.coerceAtLeast(0f) else 1f
         lens(
-          refractionHeight = lensHeightPx,
-          refractionAmount = lensAmountPx,
+          refractionHeight = lensHeightPx * boost,
+          refractionAmount = lensAmountPx * boost,
           depthEffect = config.depthEffect,
           chromaticAberration = config.chromaticAberration,
         )
       }
     },
-    highlight = if (applyEdgeEffects) ({ Highlight.Default }) else null,
+    highlight = highlight,
     shadow = if (applyEdgeEffects) ({ Shadow.Default }) else null,
     onDrawSurface = {
-      if (config.surfaceOpacity > 0f) {
-        drawRect(
-          color = surfaceTintColor.copy(alpha = config.surfaceOpacity),
-          size = size,
-        )
+      val opacity = adaptiveTint?.opacity?.value ?: config.surfaceOpacity
+      if (opacity > 0f) {
+        drawRect(color = surfaceTintColor.copy(alpha = opacity), size = size)
       }
     },
+    onDrawFront =
+      if (press != null) {
+        { drawPressGlow(press, shape.createOutline(size, layoutDirection, this), glowColor) }
+      } else {
+        null
+      },
     backdropScale = resolutionScale,
   )
 }

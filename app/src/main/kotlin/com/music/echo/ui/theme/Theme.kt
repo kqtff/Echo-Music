@@ -36,6 +36,7 @@ fun echomusicTheme(
   pureBlack: Boolean = false,
   isMonochrome: Boolean = false,
   isNothingTheme: Boolean = false,
+  isLiquidGlassTheme: Boolean = false,
   themeColor: Color = DefaultThemeColor,
   content: @Composable () -> Unit,
 ) {
@@ -95,9 +96,20 @@ fun echomusicTheme(
     }
 
   val colorScheme =
-    remember(baseColorScheme, pureBlack, darkTheme, isMonochrome, isNothingTheme) {
+    remember(
+      baseColorScheme,
+      pureBlack,
+      darkTheme,
+      isMonochrome,
+      isNothingTheme,
+      isLiquidGlassTheme,
+    ) {
       if (!isNothingTheme && darkTheme && pureBlack) {
         baseColorScheme.pureBlack(true)
+      } else if (isLiquidGlassTheme && !isNothingTheme) {
+        // Screens and scaffolds that paint the background let the Liquid Glass ambient
+        // background show through. Surfaces stay opaque.
+        baseColorScheme.copy(background = Color.Transparent)
       } else {
         baseColorScheme
       }
@@ -125,6 +137,7 @@ fun echomusicTheme(
   CompositionLocalProvider(
     LocalIsNothingTheme provides isNothingTheme,
     LocalNothingTokens provides nothingTokens,
+    LocalIsLiquidGlassTheme provides (isLiquidGlassTheme && !isNothingTheme),
   ) {
     MaterialTheme(
       colorScheme = colorScheme,

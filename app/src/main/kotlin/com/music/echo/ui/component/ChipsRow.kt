@@ -57,6 +57,7 @@ import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.screens.OptionStats
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.isLiquidGlassTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 
@@ -70,6 +71,7 @@ fun <E> ChipsRow(
   leading: (@Composable () -> Unit)? = null,
 ) {
   val isNothing = MaterialTheme.isNothingTheme
+  val isGlass = MaterialTheme.isLiquidGlassTheme
   val tokens = MaterialTheme.nothing
   Row(
     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -122,7 +124,7 @@ fun <E> ChipsRow(
             )
           } else {
             FilterChipDefaults.filterChipColors(
-              containerColor = containerColor,
+              containerColor = if (isGlass) Color.Transparent else containerColor,
               selectedContainerColor = MaterialTheme.colorScheme.onSurface,
               selectedLabelColor = MaterialTheme.colorScheme.surface,
               selectedLeadingIconColor = MaterialTheme.colorScheme.surface,
@@ -147,19 +149,32 @@ fun <E> ChipsRow(
           } else {
             null
           },
-        shape = if (isNothing) CircleShape else RoundedCornerShape(cornerRadius),
+        shape = if (isNothing || isGlass) CircleShape else RoundedCornerShape(cornerRadius),
         border =
           if (isNothing) {
             BorderStroke(1.dp, if (isSelected) tokens.textPrimary else tokens.border)
           } else null,
         modifier =
-          Modifier.animateContentSize(
-            animationSpec =
-              spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMedium,
-              ),
-          ),
+          Modifier.then(
+              if (isGlass) {
+                // Unselected chips are glass capsules; the selected one stays solid.
+                Modifier.glassPanel(
+                  shape = CircleShape,
+                  interactive = true,
+                  rim = !isSelected,
+                  visibleHeight = FilterChipDefaults.Height,
+                )
+              } else {
+                Modifier
+              },
+            )
+            .animateContentSize(
+              animationSpec =
+                spring(
+                  dampingRatio = Spring.DampingRatioMediumBouncy,
+                  stiffness = Spring.StiffnessMedium,
+                ),
+            ),
       )
 
       Spacer(Modifier.width(8.dp))

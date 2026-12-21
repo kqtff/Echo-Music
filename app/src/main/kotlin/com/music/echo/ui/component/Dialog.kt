@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.theme.isLiquidGlassTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 import kotlinx.coroutines.delay
@@ -64,17 +66,33 @@ fun DefaultDialog(
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val isNothing = MaterialTheme.isNothingTheme
+  val isGlass = MaterialTheme.isLiquidGlassTheme
   val tokens = MaterialTheme.nothing
   Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
+    if (isGlass) GlassDialogWindowEffect()
+    val shape = if (isNothing) RoundedCornerShape(24.dp) else AlertDialogDefaults.shape
     Surface(
-      modifier = Modifier.padding(24.dp),
-      shape = if (isNothing) RoundedCornerShape(24.dp) else AlertDialogDefaults.shape,
-      color = if (isNothing) tokens.surface1 else AlertDialogDefaults.containerColor,
+      modifier =
+        Modifier.padding(24.dp)
+          .then(
+            if (isGlass) {
+              Modifier.glassPanel(shape = shape, tint = Color.Transparent)
+            } else {
+              Modifier
+            },
+          ),
+      shape = shape,
+      color =
+        when {
+          isNothing -> tokens.surface1
+          isGlass -> AlertDialogDefaults.containerColor.copy(alpha = GLASS_DIALOG_OPACITY)
+          else -> AlertDialogDefaults.containerColor
+        },
       border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
-      tonalElevation = if (isNothing) 0.dp else AlertDialogDefaults.TonalElevation,
+      tonalElevation = if (isNothing || isGlass) 0.dp else AlertDialogDefaults.TonalElevation,
       shadowElevation = 0.dp,
     ) {
       Column(horizontalAlignment = horizontalAlignment, modifier = modifier.padding(24.dp)) {

@@ -59,6 +59,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -73,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.DarkModeKey
+import echo.music.iad1tya.constants.IsLiquidGlassThemeKey
 import echo.music.iad1tya.constants.IsMonochromeThemeKey
 import echo.music.iad1tya.constants.IsNothingThemeKey
 import echo.music.iad1tya.constants.PureBlackKey
@@ -87,6 +90,7 @@ import echo.music.iad1tya.ui.theme.NothingFonts
 import echo.music.iad1tya.ui.theme.NothingLightTokens
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.isLiquidGlassTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.utils.rememberEnumPreference
@@ -103,6 +107,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     rememberPreference(IsMonochromeThemeKey, defaultValue = false)
   val (isNothingTheme, onNothingThemeChange) =
     rememberPreference(IsNothingThemeKey, defaultValue = false)
+  val (isLiquidGlassThemeEnabled, onLiquidGlassThemeChange) =
+    rememberPreference(IsLiquidGlassThemeKey, defaultValue = false)
+  val isLiquidGlassTheme = isLiquidGlassThemeEnabled && !isNothingTheme
 
   val onPureBlackChange: (Boolean) -> Unit = { enabled ->
     onPureBlackChangeRaw(enabled)
@@ -121,9 +128,16 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
 
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
+  // Let the Liquid Glass ambient background show through.
+  val isGlass = MaterialTheme.isLiquidGlassTheme
 
   Scaffold(
-    containerColor = if (isNothing) tokens.canvas else MaterialTheme.colorScheme.surface,
+    containerColor =
+      when {
+        isNothing -> tokens.canvas
+        isGlass -> Color.Transparent
+        else -> MaterialTheme.colorScheme.surface
+      },
     topBar = {
       TopAppBar(
         title = {
@@ -159,6 +173,8 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
           .then(
             if (isNothing) {
               Modifier.background(tokens.canvas)
+            } else if (isGlass) {
+              Modifier
             } else {
               Modifier.background(
                 Brush.verticalGradient(
@@ -204,6 +220,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               isSelected = isNothingTheme && darkMode != DarkMode.OFF,
               onClick = {
                 onNothingThemeChange(true)
+                onLiquidGlassThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
                 onPureBlackChange(true)
                 onMonochromeChange(false)
@@ -216,6 +233,39 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               isSelected = isNothingTheme && darkMode == DarkMode.OFF,
               onClick = {
                 onNothingThemeChange(true)
+                onLiquidGlassThemeChange(false)
+                onDarkModeChange(DarkMode.OFF)
+                onPureBlackChange(false)
+                onMonochromeChange(false)
+              },
+            )
+          }
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+          ) {
+            LiquidGlassThemeModeCard(
+              modifier = Modifier.weight(1f),
+              title = stringResource(R.string.theme_mode_liquid_glass),
+              darkPreview = true,
+              isSelected = isLiquidGlassTheme && darkMode != DarkMode.OFF,
+              onClick = {
+                onLiquidGlassThemeChange(true)
+                onNothingThemeChange(false)
+                onDarkModeChange(DarkMode.ON)
+                onPureBlackChange(false)
+                onMonochromeChange(false)
+              },
+            )
+            LiquidGlassThemeModeCard(
+              modifier = Modifier.weight(1f),
+              title = stringResource(R.string.theme_mode_liquid_glass_light),
+              darkPreview = false,
+              isSelected = isLiquidGlassTheme && darkMode == DarkMode.OFF,
+              onClick = {
+                onLiquidGlassThemeChange(true)
+                onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.OFF)
                 onPureBlackChange(false)
                 onMonochromeChange(false)
@@ -231,9 +281,14 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.dark_theme_follow_system),
               icon = Icons.Rounded.BrightnessAuto,
-              isSelected = !isNothingTheme && darkMode == DarkMode.AUTO && !isMonochrome,
+              isSelected =
+                !isNothingTheme &&
+                  !isLiquidGlassTheme &&
+                  darkMode == DarkMode.AUTO &&
+                  !isMonochrome,
               onClick = {
                 onNothingThemeChange(false)
+                onLiquidGlassThemeChange(false)
                 onDarkModeChange(DarkMode.AUTO)
                 onPureBlackChange(false)
                 onMonochromeChange(false)
@@ -243,9 +298,11 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = "Light",
               icon = Icons.Rounded.LightMode,
-              isSelected = !isNothingTheme && darkMode == DarkMode.OFF && !isMonochrome,
+              isSelected =
+                !isNothingTheme && !isLiquidGlassTheme && darkMode == DarkMode.OFF && !isMonochrome,
               onClick = {
                 onNothingThemeChange(false)
+                onLiquidGlassThemeChange(false)
                 onDarkModeChange(DarkMode.OFF)
                 onPureBlackChange(false)
                 onMonochromeChange(false)
@@ -261,9 +318,14 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               title = "Dark",
               icon = Icons.Rounded.DarkMode,
               isSelected =
-                !isNothingTheme && darkMode == DarkMode.ON && !pureBlack && !isMonochrome,
+                !isNothingTheme &&
+                  !isLiquidGlassTheme &&
+                  darkMode == DarkMode.ON &&
+                  !pureBlack &&
+                  !isMonochrome,
               onClick = {
                 onNothingThemeChange(false)
+                onLiquidGlassThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
                 onPureBlackChange(false)
                 onMonochromeChange(false)
@@ -273,9 +335,10 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = "AMOLED",
               icon = Icons.Rounded.Contrast,
-              isSelected = !isNothingTheme && pureBlack && !isMonochrome,
+              isSelected = !isNothingTheme && !isLiquidGlassTheme && pureBlack && !isMonochrome,
               onClick = {
                 onNothingThemeChange(false)
+                onLiquidGlassThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
                 onPureBlackChange(true)
                 onMonochromeChange(false)
@@ -290,9 +353,10 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_monochrome),
               painter = painterResource(R.drawable.ic_monochrome_mode),
-              isSelected = !isNothingTheme && isMonochrome && !pureBlack,
+              isSelected = !isNothingTheme && !isLiquidGlassTheme && isMonochrome && !pureBlack,
               onClick = {
                 onNothingThemeChange(false)
+                onLiquidGlassThemeChange(false)
                 onMonochromeChange(true)
                 onPureBlackChange(false)
               },
@@ -301,9 +365,10 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = "Monochrome OLED",
               painter = painterResource(R.drawable.ic_monochrome_mode),
-              isSelected = !isNothingTheme && isMonochrome && pureBlack,
+              isSelected = !isNothingTheme && !isLiquidGlassTheme && isMonochrome && pureBlack,
               onClick = {
                 onNothingThemeChange(false)
+                onLiquidGlassThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
                 onMonochromeChange(true)
                 onPureBlackChange(true)
@@ -524,6 +589,112 @@ private fun NothingThemeModeCard(
         fontSize = 14.sp,
         letterSpacing = 1.2.sp,
         color = previewTokens.textPrimary,
+      )
+    }
+  }
+}
+
+/**
+ * Preview card for the Liquid Glass theme: a glass pill over the theme-colored glows the theme
+ * draws behind every screen.
+ */
+@Composable
+private fun LiquidGlassThemeModeCard(
+  modifier: Modifier = Modifier,
+  title: String,
+  darkPreview: Boolean,
+  isSelected: Boolean,
+  onClick: () -> Unit,
+) {
+  val primary = MaterialTheme.colorScheme.primary
+  val tertiary = MaterialTheme.colorScheme.tertiary
+  val base = if (darkPreview) Color(0xFF111116) else Color(0xFFF3F3F7)
+  val onBase = if (darkPreview) Color.White else Color(0xFF16161A)
+  val shape = RoundedCornerShape(22.dp)
+  val scale by
+    animateFloatAsState(
+      targetValue = if (isSelected) 1.02f else 1f,
+      animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+      label = "liquidGlassCardScale",
+    )
+
+  Box(
+    modifier =
+      modifier
+        .graphicsLayer {
+          scaleX = scale
+          scaleY = scale
+        }
+        .clip(shape)
+        .drawBehind {
+          drawRect(base)
+          val radius = size.width * 0.75f
+          val glowA = Offset(size.width * 0.12f, size.height * 0.9f)
+          val glowB = Offset(size.width * 0.92f, size.height * 0.15f)
+          drawCircle(
+            brush =
+              Brush.radialGradient(
+                listOf(primary.copy(alpha = if (darkPreview) 0.55f else 0.4f), Color.Transparent),
+                center = glowA,
+                radius = radius,
+              ),
+            radius = radius,
+            center = glowA,
+          )
+          drawCircle(
+            brush =
+              Brush.radialGradient(
+                listOf(tertiary.copy(alpha = if (darkPreview) 0.45f else 0.32f), Color.Transparent),
+                center = glowB,
+                radius = radius,
+              ),
+            radius = radius,
+            center = glowB,
+          )
+        }
+        .border(
+          width = if (isSelected) 2.dp else 1.dp,
+          color = if (isSelected) primary else onBase.copy(alpha = 0.12f),
+          shape = shape,
+        )
+        .clickable(onClick = onClick)
+        .padding(vertical = 22.dp, horizontal = 12.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Column(
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Box(
+        modifier =
+          Modifier.clip(CircleShape)
+            .background(Color.White.copy(alpha = if (darkPreview) 0.1f else 0.6f))
+            .border(
+              width = 1.dp,
+              brush =
+                Brush.linearGradient(
+                  listOf(
+                    Color.White.copy(alpha = if (darkPreview) 0.55f else 1f),
+                    Color.White.copy(alpha = 0.05f),
+                    Color.White.copy(alpha = if (darkPreview) 0.3f else 0.7f),
+                  ),
+                ),
+              shape = CircleShape,
+            )
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+      ) {
+        Icon(
+          painter = painterResource(R.drawable.play),
+          contentDescription = null,
+          tint = onBase,
+          modifier = Modifier.size(16.dp),
+        )
+      }
+      Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        color = onBase,
       )
     }
   }
